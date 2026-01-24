@@ -14,12 +14,12 @@ const products: Product[] = [
   },
   {
     id: '2',
-    slug: 'sage-green-tote-bag',
-    name: 'Sage Green Tote Bag',
-    price: 45.0,
+    slug: 'sage-green-cardigan',
+    name: 'Sage Green Cardigan',
+    price: 68.0,
     image: PlaceHolderImages.find(p => p.id === 'product-2')?.imageUrl || '',
-    category: 'bags',
-    description: 'A stylish and sturdy tote bag in a beautiful sage green. This versatile bag is perfect for market days, beach trips, or everyday use. Features a reinforced bottom and comfortable straps.',
+    category: 'apparel',
+    description: 'A stylish and cozy cardigan in a beautiful sage green. This versatile piece is perfect for layering. Features an open front and comfortable fit.',
     featured: true,
   },
   {
@@ -56,7 +56,7 @@ const products: Product[] = [
     name: 'Market String Bag',
     price: 30.0,
     image: PlaceHolderImages.find(p => p.id === 'product-6')?.imageUrl || '',
-    category: 'bags',
+    category: 'apparel',
     description: 'The classic, eco-friendly string bag for your farmer\'s market runs. Expands to hold a surprising amount of produce and folds up small when not in use.',
   },
   {

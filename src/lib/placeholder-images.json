@@ -1,6 +1,18 @@
 {
   "placeholderImages": [
     {
+      "id": "hero-image",
+      "description": "A close-up of a soft, cream-colored knitted blanket.",
+      "imageUrl": "https://images.unsplash.com/photo-1674475761234-e6d3c4fe7b52?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw2fHxrbml0dGVkJTIwYmxhbmtldHxlbnwwfHx8fDE3NjkyNDg0Njl8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "knitted blanket"
+    },
+    {
+      "id": "collection-decor",
+      "description": "A cream-colored crochet pillow on a sofa.",
+      "imageUrl": "https://images.unsplash.com/photo-1696774276390-6ce82111140f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxjcm9jaGV0JTIwcGlsbG93fGVufDB8fHx8MTc2OTI0ODQ2OXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "crochet pillow"
+    },
+    {
       "id": "product-1",
       "description": "A handmade crochet bear toy.",
       "imageUrl": "https://images.unsplash.com/photo-1615486363990-dff6c0722a38?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxjcm9jaGV0JTIwYmVhcnxlbnwwfHx8fDE3NjkyNDc5NTZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
@@ -8,9 +20,9 @@
     },
     {
       "id": "product-2",
-      "description": "A sage green crochet tote bag.",
-      "imageUrl": "https://images.unsplash.com/photo-1756725519484-f5aff6ca6bc7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxjcm9jaGV0JTIwYmFnfGVufDB8fHx8MTc2OTI0Nzk1Nnww&ixlib=rb-4.1.0&q=80&w=1080",
-      "imageHint": "crochet bag"
+      "description": "A sage green crochet cardigan.",
+      "imageUrl": "https://images.unsplash.com/photo-1737056207688-acc991990309?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHxjcm9jaGV0JTIwY2FyZGlnYW58ZW58MHx8fHwxNzY5MjQ4NDY5fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "crochet cardigan"
     },
     {
       "id": "product-3",
@@ -51,7 +63,7 @@
     {
       "id": "about-image-1",
       "description": "A person's hands knitting with yarn.",
-      "imageUrl": "https://images.unsplash.com/photo-1706822869047-f8465d8611c1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxoYW5kcyUyMGtuaXR0aW5nfGVufDB8fHx8MTc2OTI0Nzk1Nnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageUrl": "https://images.unsplash.com/photo-170682269047-f8465d8611c1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxoYW5kcyUyMGtuaXR0aW5nfGVufDB8fHx8MTc2OTI0Nzk1Nnww&ixlib=rb-4.1.0&q=80&w=1080",
       "imageHint": "hands knitting"
     }
   ]

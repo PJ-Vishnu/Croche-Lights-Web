@@ -1,21 +1,81 @@
 import Link from 'next/link';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
+import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
+import { Menu, Search, ShoppingCart, User } from 'lucide-react';
+import { Logo } from '../Logo';
+
+const navLinks = [
+  { name: 'Shop All', href: '/products' },
+  { name: 'New Arrivals', href: '#' },
+  { name: 'Care Guide', href: '#' },
+  { name: 'About', href: '#' },
+];
 
 export function Header() {
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container h-16 flex items-center justify-between mx-auto px-4">
-        <Link href="/" className="font-headline text-2xl font-bold tracking-tight text-primary">
-          StitchedWarmth
-        </Link>
-        <nav className="flex items-center gap-6 text-sm font-medium">
-          <Link href="/" className="transition-colors hover:text-primary">
-            Home
-          </Link>
-          <Link href="/products" className="transition-colors hover:text-primary">
-            Products
-          </Link>
+      <div className="container h-20 flex items-center justify-between mx-auto px-4">
+        <div className="lg:hidden">
+          <Sheet>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <Menu className="h-6 w-6" />
+                <span className="sr-only">Toggle menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left">
+              <div className="p-6">
+                <Link href="/" className="mb-8 block">
+                  <Logo />
+                </Link>
+                <nav className="flex flex-col gap-4">
+                  {navLinks.map((link) => (
+                    <Link
+                      key={link.name}
+                      href={link.href}
+                      className="text-lg font-medium transition-colors hover:text-primary"
+                    >
+                      {link.name}
+                    </Link>
+                  ))}
+                </nav>
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
+
+        <div className="hidden lg:flex">
+           <Link href="/">
+              <Logo />
+            </Link>
+        </div>
+
+        <nav className="hidden lg:flex items-center gap-8 text-sm font-medium">
+          {navLinks.map((link) => (
+            <Link
+              key={link.name}
+              href={link.href}
+              className="transition-colors hover:text-primary"
+            >
+              {link.name}
+            </Link>
+          ))}
         </nav>
+        
+        <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon">
+                <Search className="h-5 w-5" />
+                <span className="sr-only">Search</span>
+            </Button>
+            <Button variant="ghost" size="icon">
+                <ShoppingCart className="h-5 w-5" />
+                <span className="sr-only">Shopping Cart</span>
+            </Button>
+             <Button variant="ghost" size="icon">
+                <User className="h-5 w-5" />
+                <span className="sr-only">Account</span>
+            </Button>
+        </div>
       </div>
     </header>
   );

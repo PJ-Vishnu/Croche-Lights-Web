@@ -48,7 +48,7 @@ export default function Home() {
                 alt={heroImage.description}
                 width={800}
                 height={600}
-                className="rounded-2xl object-cover w-full h-auto shadow-lg"
+                className="rounded-2xl object-cover w-full h-[500px] shadow-lg"
                 data-ai-hint={heroImage.imageHint}
                 priority
               />

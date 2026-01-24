@@ -9,7 +9,6 @@ const navLinks = [
   { name: 'New Arrivals', href: '#' },
   { name: 'Care Guide', href: '#' },
   { name: 'About', href: '#' },
-  { name: 'Admin', href: '/admin' },
 ];
 
 export function Header() {

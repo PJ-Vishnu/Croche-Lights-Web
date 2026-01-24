@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ArrowRight, Leaf, HandHeart, Package } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { Animated } from '@/components/Animated';
 
 const heroImage = PlaceHolderImages.find(p => p.id === 'hero-image');
 const decorImage = PlaceHolderImages.find(p => p.id === 'collection-decor');
@@ -21,7 +22,7 @@ export default function Home() {
     <div className="container mx-auto px-4">
       <section className="py-20 md:py-32">
         <div className="grid md:grid-cols-2 gap-12 items-center">
-          <div className="max-w-lg">
+          <Animated as="div" className="max-w-lg">
             <div className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary mb-4">
               Handmade with Love
             </div>
@@ -39,8 +40,8 @@ export default function Home() {
                 <Link href="#">View Lookbook</Link>
               </Button>
             </div>
-          </div>
-          <div className="hidden md:block">
+          </Animated>
+          <Animated delay={0.2} className="hidden md:block">
             {heroImage && (
               <Image
                 src={heroImage.imageUrl}
@@ -52,18 +53,20 @@ export default function Home() {
                 priority
               />
             )}
-          </div>
+          </Animated>
         </div>
       </section>
 
       <section className="py-20">
-        <div className="flex justify-between items-center mb-12">
-          <h2 className="text-4xl font-bold tracking-tighter">Featured Collections</h2>
-          <Button asChild variant="link" className="text-primary">
-            <Link href="/products">View All <ArrowRight className="ml-2 h-4 w-4" /></Link>
-          </Button>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+        <Animated scrollTrigger>
+            <div className="flex justify-between items-center mb-12">
+            <h2 className="text-4xl font-bold tracking-tighter">Featured Collections</h2>
+            <Button asChild variant="link" className="text-primary">
+                <Link href="/products">View All <ArrowRight className="ml-2 h-4 w-4" /></Link>
+            </Button>
+            </div>
+        </Animated>
+        <Animated as="div" scrollTrigger stagger={0.1} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
           {collections.map((collection) => (
             <Link href={collection.href} key={collection.name} className="group relative block">
               <div className="aspect-square w-full relative overflow-hidden rounded-2xl">
@@ -84,15 +87,15 @@ export default function Home() {
               </div>
             </Link>
           ))}
-        </div>
+        </Animated>
       </section>
 
       <section className="py-20 md:py-32">
-        <div className="bg-card p-12 rounded-2xl">
+        <Animated as="div" className="bg-card p-12 rounded-2xl" scrollTrigger>
           <div className="max-w-3xl mx-auto text-center">
             <h2 className="text-4xl font-bold tracking-tighter">Every stitch tells a story of sustainability and care.</h2>
           </div>
-          <div className="grid md:grid-cols-3 gap-12 mt-16 max-w-5xl mx-auto">
+          <Animated as="div" className="grid md:grid-cols-3 gap-12 mt-16 max-w-5xl mx-auto" stagger={0.1}>
             <div className="text-center">
               <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 text-primary mb-4">
                 <Leaf className="h-6 w-6" />
@@ -114,12 +117,12 @@ export default function Home() {
               <h3 className="text-xl font-bold mb-2">Eco-Conscious Shipping</h3>
               <p className="text-muted-foreground">Beautifully packaged in plastic-free, compostable mailers and shipped globally with carbon offsets.</p>
             </div>
-          </div>
-        </div>
+          </Animated>
+        </Animated>
       </section>
 
       <section className="py-20">
-        <div className="bg-accent p-12 md:p-20 rounded-2xl text-center">
+        <Animated as="div" className="bg-accent p-12 md:p-20 rounded-2xl text-center" scrollTrigger>
           <h2 className="text-4xl font-bold tracking-tighter text-accent-foreground">Join our cozy circle</h2>
           <p className="max-w-xl mx-auto text-accent-foreground/80 mt-4 mb-8">
             Get 15% off your first order and stay updated on our latest lookbook, shop collections, and drops.
@@ -128,7 +131,7 @@ export default function Home() {
             <Input type="email" placeholder="Your email address" className="bg-white" />
             <Button type="submit">Sign Me Up</Button>
           </form>
-        </div>
+        </Animated>
       </section>
 
     </div>

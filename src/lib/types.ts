@@ -7,6 +7,7 @@ export type Product = {
   category: string;
   description: string;
   featured?: boolean;
+  views?: number;
 };
 
 export type Category = {

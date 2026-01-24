@@ -11,6 +11,7 @@ const products: Product[] = [
     category: 'toys',
     description: 'A soft, huggable bear friend, handcrafted with the coziest yarn. Perfect for children and the young at heart. Made with safety eyes and hypoallergenic stuffing.',
     featured: true,
+    views: 451,
   },
   {
     id: '2',
@@ -21,6 +22,7 @@ const products: Product[] = [
     category: 'apparel',
     description: 'A stylish and cozy cardigan in a beautiful sage green. This versatile piece is perfect for layering. Features an open front and comfortable fit.',
     featured: true,
+    views: 892,
   },
   {
     id: '3',
@@ -31,6 +33,7 @@ const products: Product[] = [
     category: 'decor',
     description: 'Add a touch of handmade charm to your space with this intricate boho-style wall hanging. Made with 100% cotton cord on a natural wooden dowel.',
     featured: true,
+    views: 320,
   },
   {
     id: '4',
@@ -40,6 +43,7 @@ const products: Product[] = [
     image: PlaceHolderImages.find(p => p.id === 'product-4')?.imageUrl || '',
     category: 'decor',
     description: 'Brighten up your coffee table with these cheerful sunflower coasters. This set of four is made from durable cotton yarn, perfect for protecting your surfaces in style.',
+    views: 210,
   },
   {
     id: '5',
@@ -49,6 +53,7 @@ const products: Product[] = [
     image: PlaceHolderImages.find(p => p.id === 'product-5')?.imageUrl || '',
     category: 'toys',
     description: 'A charming and sleepy little fox, ready for cuddles. Its small size makes it a perfect companion for adventures or nap time.',
+    views: 640,
   },
   {
     id: '6',
@@ -58,6 +63,7 @@ const products: Product[] = [
     image: PlaceHolderImages.find(p => p.id === 'product-6')?.imageUrl || '',
     category: 'apparel',
     description: 'The classic, eco-friendly string bag for your farmer\'s market runs. Expands to hold a surprising amount of produce and folds up small when not in use.',
+    views: 150,
   },
   {
     id: '7',
@@ -68,6 +74,7 @@ const products: Product[] = [
     category: 'toys',
     description: 'A whimsical jellyfish with curly tentacles. A fun and unique toy for imaginative play, or a cute decoration for a nursery.',
     featured: true,
+    views: 780,
   },
   {
     id: '8',
@@ -77,6 +84,7 @@ const products: Product[] = [
     image: PlaceHolderImages.find(p => p.id === 'product-8')?.imageUrl || '',
     category: 'decor',
     description: 'Wrap yourself in ultimate comfort with this super soft chunky knit blanket. An elegant and cozy addition to your living room or bedroom decor.',
+    views: 950,
   },
 ];
 
@@ -110,6 +118,13 @@ export function getProductBySlug(slug: string): Product | undefined {
   return products.find((p) => p.slug === slug);
 }
 
+export function getMostViewedProducts(limit: number = 5): Product[] {
+    const productsWithViews = products.map(p => ({...p, views: p.views || 0}));
+    
+    return productsWithViews
+      .sort((a, b) => b.views - a.views)
+      .slice(0, limit);
+}
 
 export function getCategories(): Category[] {
     return categories;

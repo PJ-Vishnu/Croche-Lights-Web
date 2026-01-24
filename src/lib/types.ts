@@ -4,7 +4,7 @@ export type Product = {
   name: string;
   price: number;
   image: string;
-  category: 'bags' | 'toys' | 'decor' | 'apparel';
+  category: string;
   description: string;
   featured?: boolean;
 };

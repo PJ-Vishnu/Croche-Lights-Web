@@ -1,3 +1,58 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "product-1",
+      "description": "A handmade crochet bear toy.",
+      "imageUrl": "https://images.unsplash.com/photo-1615486363990-dff6c0722a38?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxjcm9jaGV0JTIwYmVhcnxlbnwwfHx8fDE3NjkyNDc5NTZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "crochet bear"
+    },
+    {
+      "id": "product-2",
+      "description": "A sage green crochet tote bag.",
+      "imageUrl": "https://images.unsplash.com/photo-1756725519484-f5aff6ca6bc7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxjcm9jaGV0JTIwYmFnfGVufDB8fHx8MTc2OTI0Nzk1Nnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "crochet bag"
+    },
+    {
+      "id": "product-3",
+      "description": "A boho style crochet wall hanging.",
+      "imageUrl": "https://images.unsplash.com/photo-1709837793875-1a4023599527?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw1fHx3YWxsJTIwaGFuZ2luZ3xlbnwwfHx8fDE3NjkyNDc5NTZ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "wall hanging"
+    },
+    {
+      "id": "product-4",
+      "description": "A set of four crochet sunflower coasters.",
+      "imageUrl": "https://images.unsplash.com/photo-1632765265861-55e0726bfa43?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxjcm9jaGV0JTIwY29hc3RlcnxlbnwwfHx8fDE3NjkxNzI0Mzh8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "crochet coaster"
+    },
+    {
+      "id": "product-5",
+      "description": "A small sleepy crochet fox plushie.",
+      "imageUrl": "https://images.unsplash.com/photo-1644125003580-ec6e1afbdd5f?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxjcm9jaGV0JTIwZm94fGVufDB8fHx8MTc2OTI0Nzk1Nnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "crochet fox"
+    },
+    {
+      "id": "product-6",
+      "description": "An expandable crochet market string bag.",
+      "imageUrl": "https://images.unsplash.com/photo-1641934823422-af027a1a3376?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxzdHJpbmclMjBiYWd8ZW58MHx8fHwxNzY5MjQ3OTU2fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "string bag"
+    },
+    {
+      "id": "product-7",
+      "description": "A small crochet jellyfish toy with curly tentacles.",
+      "imageUrl": "https://images.unsplash.com/photo-1662376829390-9f77662f42e2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxjcm9jaGV0JTIwamVsbHlmaXNofGVufDB8fHx8MTc2OTI0Nzk1Nnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "crochet jellyfish"
+    },
+    {
+      "id": "product-8",
+      "description": "A large chunky knit crochet blanket.",
+      "imageUrl": "https://images.unsplash.com/photo-1592868531134-2038eca9c628?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxjaHVua3klMjBibGFua2V0fGVufDB8fHx8MTc2OTE4NDkzNXww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "chunky blanket"
+    },
+    {
+      "id": "about-image-1",
+      "description": "A person's hands knitting with yarn.",
+      "imageUrl": "https://images.unsplash.com/photo-1706822869047-f8465d8611c1?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxoYW5kcyUyMGtuaXR0aW5nfGVufDB8fHx8MTc2OTI0Nzk1Nnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "hands knitting"
+    }
+  ]
 }

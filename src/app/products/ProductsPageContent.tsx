@@ -1,14 +1,13 @@
 'use client';
 
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import type { Product } from '@/lib/types';
 import { ProductCard } from '@/components/ProductCard';
 import { Animated } from '@/components/Animated';
-import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
-import { Search } from 'lucide-react';
 
 type ProductsPageContentProps = {
   products: Product[];
@@ -16,9 +15,15 @@ type ProductsPageContentProps = {
 };
 
 export function ProductsPageContent({ products, categories }: ProductsPageContentProps) {
-  const [searchQuery, setSearchQuery] = useState('');
+  const searchParams = useSearchParams();
+  const [searchQuery, setSearchQuery] = useState(searchParams.get('search') || '');
   const [sortBy, setSortBy] = useState('name-asc');
-  const [filterCategory, setFilterCategory] = useState('all');
+  const [filterCategory, setFilterCategory] = useState(searchParams.get('category') || 'all');
+
+  useEffect(() => {
+    setSearchQuery(searchParams.get('search') || '');
+    setFilterCategory(searchParams.get('category') || 'all');
+  }, [searchParams]);
 
   const filteredAndSortedProducts = useMemo(() => {
     let result = products;
@@ -68,21 +73,6 @@ export function ProductsPageContent({ products, categories }: ProductsPageConten
             <div className="sticky top-24 p-6 rounded-lg bg-card border shadow-sm">
               <h2 className="text-2xl font-bold mb-6">Filter & Sort</h2>
               <div className="space-y-6">
-                <div>
-                  <Label htmlFor="search" className="text-lg font-semibold mb-2 block">Search</Label>
-                  <div className="relative">
-                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-                    <Input
-                      id="search"
-                      type="text"
-                      placeholder="e.g. Cozy Bear"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-10"
-                    />
-                  </div>
-                </div>
-
                 <div>
                    <Label className="text-lg font-semibold mb-3 block">Category</Label>
                    <RadioGroup value={filterCategory} onValueChange={setFilterCategory} className="space-y-2">

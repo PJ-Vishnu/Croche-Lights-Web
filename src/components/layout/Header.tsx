@@ -3,16 +3,8 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { Menu, Search, ShoppingCart, User } from 'lucide-react';
+import { Menu, Search, ShoppingCart, User, X } from 'lucide-react';
 import { Logo } from '../Logo';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-    DialogTrigger,
-  } from "@/components/ui/dialog";
 import { Input } from '../ui/input';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -41,7 +33,7 @@ export function Header() {
     }
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="relative sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container h-20 flex items-center justify-between mx-auto px-4">
         <div className="lg:hidden">
           <Sheet>
@@ -91,29 +83,10 @@ export function Header() {
         </nav>
         
         <div className="flex items-center gap-2">
-            <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
-                <DialogTrigger asChild>
-                    <Button variant="ghost" size="icon">
-                        <Search className="h-5 w-5" />
-                        <span className="sr-only">Search</span>
-                    </Button>
-                </DialogTrigger>
-                <DialogContent>
-                    <DialogHeader>
-                    <DialogTitle>Search Products</DialogTitle>
-                    <DialogDescription>
-                        Find the perfect handcrafted item.
-                    </DialogDescription>
-                    </DialogHeader>
-                    <form onSubmit={handleSearch} className="flex gap-2">
-                        <Input type="search" name="search" placeholder="e.g. Cozy Bear..." />
-                        <Button type="submit" size="icon">
-                            <Search className="h-5 w-5" />
-                            <span className="sr-only">Search</span>
-                        </Button>
-                    </form>
-                </DialogContent>
-            </Dialog>
+            <Button variant="ghost" size="icon" onClick={() => setSearchOpen(!searchOpen)}>
+                <Search className="h-5 w-5" />
+                <span className="sr-only">Search</span>
+            </Button>
             <Button variant="ghost" size="icon">
                 <ShoppingCart className="h-5 w-5" />
                 <span className="sr-only">Shopping Cart</span>
@@ -124,6 +97,21 @@ export function Header() {
             </Button>
         </div>
       </div>
+      
+      {searchOpen && (
+        <div className="absolute top-full left-0 w-full bg-background border-b shadow-lg animate-in fade-in slide-in-from-top-4 duration-300">
+            <div className="container mx-auto px-4 py-4">
+                <form onSubmit={handleSearch} className="flex gap-2">
+                    <Input autoFocus type="search" name="search" placeholder="e.g. Cozy Bear..." />
+                    <Button type="submit">Search</Button>
+                    <Button variant="ghost" size="icon" onClick={() => setSearchOpen(false)}>
+                        <X className="h-5 w-5" />
+                        <span className="sr-only">Close search</span>
+                    </Button>
+                </form>
+            </div>
+        </div>
+      )}
     </header>
   );
 }

@@ -20,7 +20,7 @@ const collections = [
 export default function Home() {
   return (
     <div className="container mx-auto px-4">
-      <section className="py-16 md:py-24">
+      <section className="py-12 md:py-16">
         <div className="grid md:grid-cols-2 gap-12 items-center">
           <Animated as="div" className="max-w-lg">
             <div className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary mb-4">

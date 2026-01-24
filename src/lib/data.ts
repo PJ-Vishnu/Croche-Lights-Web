@@ -1,4 +1,4 @@
-import type { Product } from './types';
+import type { Product, Category } from './types';
 import { PlaceHolderImages } from './placeholder-images';
 
 const products: Product[] = [
@@ -80,6 +80,24 @@ const products: Product[] = [
   },
 ];
 
+const categories: Category[] = [
+    {
+        id: '1',
+        slug: 'toys',
+        name: 'Toys',
+    },
+    {
+        id: '2',
+        slug: 'apparel',
+        name: 'Apparel',
+    },
+    {
+        id: '3',
+        slug: 'decor',
+        name: 'Decor',
+    }
+];
+
 export function getProducts(): Product[] {
   return products;
 }
@@ -90,4 +108,13 @@ export function getFeaturedProducts(): Product[] {
 
 export function getProductBySlug(slug: string): Product | undefined {
   return products.find((p) => p.slug === slug);
+}
+
+
+export function getCategories(): Category[] {
+    return categories;
+}
+
+export function getCategoryBySlug(slug: string): Category | undefined {
+    return categories.find((c) => c.slug === slug);
 }

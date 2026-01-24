@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@/components/ui/sidebar";
-import { LayoutDashboard, Package, Settings } from "lucide-react";
+import { LayoutDashboard, Package, Settings, Tag } from "lucide-react";
 import { Logo } from '@/components/Logo';
 
 export default function AdminLayout({
@@ -34,6 +34,14 @@ export default function AdminLayout({
                             <Link href="/admin/products">
                                 <Package />
                                 <span>Products</span>
+                            </Link>
+                        </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    <SidebarMenuItem>
+                        <SidebarMenuButton asChild>
+                            <Link href="/admin/categories">
+                                <Tag />
+                                <span>Categories</span>
                             </Link>
                         </SidebarMenuButton>
                     </SidebarMenuItem>

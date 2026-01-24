@@ -8,3 +8,9 @@ export type Product = {
   description: string;
   featured?: boolean;
 };
+
+export type Category = {
+  id: string;
+  slug: string;
+  name: string;
+};

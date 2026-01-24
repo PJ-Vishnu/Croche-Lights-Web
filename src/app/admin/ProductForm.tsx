@@ -3,6 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import * as z from "zod"
+import { useState } from "react"
+import Image from "next/image"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -28,7 +30,7 @@ const productFormSchema = z.object({
   description: z.string().min(10, { message: "Description must be at least 10 characters." }),
   price: z.coerce.number().min(0, { message: "Price must be a positive number." }),
   category: z.string().min(2, { message: "Category is required." }),
-  image: z.string().url({ message: "Please enter a valid URL." }),
+  image: z.any(),
   featured: z.boolean().default(false),
 })
 
@@ -41,29 +43,26 @@ type ProductFormProps = {
 export function ProductForm({ product }: ProductFormProps) {
     const { toast } = useToast();
     const router = useRouter();
+    const [imagePreview, setImagePreview] = useState<string | null>(product?.image || null);
 
-    const defaultValues: Partial<ProductFormValues> = product ? {
-        ...product,
-    } : {
-        featured: false,
-    };
-    
     const form = useForm<ProductFormValues>({
         resolver: zodResolver(productFormSchema),
-        defaultValues,
+        defaultValues: product ? { ...product, image: undefined } : { featured: false, image: undefined },
     })
 
     function onSubmit(data: ProductFormValues) {
-        // Here you would call an API to save the product data
+        // Here you would call an API to save the product data and upload the image file
         console.log("Product data submitted:", data)
+        if(data.image && data.image.length > 0) {
+            console.log("Image file to upload:", data.image[0]);
+        }
+
         toast({
             title: `Product ${product ? 'updated' : 'created'}`,
             description: `${data.name} has been saved.`,
         })
         // redirect to products page
         router.push('/admin/products');
-        // You might want to revalidate the path to see changes immediately
-        // revalidatePath('/admin/products');
     }
 
     return (
@@ -148,17 +147,42 @@ export function ProductForm({ product }: ProductFormProps) {
                         )}
                     />
                 </div>
+                
                 <FormField
                     control={form.control}
                     name="image"
                     render={({ field }) => (
-                    <FormItem>
-                        <FormLabel>Image URL</FormLabel>
-                        <FormControl>
-                        <Input placeholder="https://..." {...field} />
-                        </FormControl>
-                        <FormMessage />
-                    </FormItem>
+                        <FormItem>
+                            <FormLabel>Product Image</FormLabel>
+                            <FormControl>
+                               <Input 
+                                    type="file" 
+                                    accept="image/*"
+                                    onChange={(e) => {
+                                        const file = e.target.files?.[0];
+                                        if (file) {
+                                            setImagePreview(URL.createObjectURL(file));
+                                            field.onChange(e.target.files);
+                                        } else {
+                                            setImagePreview(product?.image ?? null);
+                                            field.onChange(null);
+                                        }
+                                    }}
+                                />
+                            </FormControl>
+                            <FormDescription>Upload an image for the product.</FormDescription>
+                            <FormMessage />
+                            {imagePreview && (
+                                <div className="mt-4 relative w-48 h-48">
+                                    <Image
+                                        src={imagePreview}
+                                        alt="Image preview"
+                                        fill
+                                        className="rounded-lg object-cover"
+                                    />
+                                </div>
+                            )}
+                        </FormItem>
                     )}
                 />
 

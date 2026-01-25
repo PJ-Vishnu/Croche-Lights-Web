@@ -43,6 +43,42 @@
       "properties": {
         "email": { "type": "string", "format": "email", "description": "The user's email address." }
       }
+    },
+    "HomePageHero": {
+      "title": "Homepage Hero Section Content",
+      "description": "Content for the hero section of the homepage.",
+      "type": "object",
+      "properties": {
+        "badge": { "type": "string", "description": "The text for the small badge." },
+        "heading": { "type": "string", "description": "The main heading. Use double curly braces for highlighted text, e.g. Handcrafted {{Warmth}} for Your Home." },
+        "subheading": { "type": "string", "description": "The paragraph below the main heading." },
+        "primaryCta": { "type": "string", "description": "Text for the primary call-to-action button." },
+        "secondaryCta": { "type": "string", "description": "Text for the secondary call-to-action button." }
+      }
+    },
+    "HomePageSustainability": {
+        "title": "Homepage Sustainability Section Content",
+        "description": "Content for the sustainability section of the homepage.",
+        "type": "object",
+        "properties": {
+            "heading": { "type": "string", "description": "The main heading for the section." },
+            "feature1_title": { "type": "string" },
+            "feature1_description": { "type": "string" },
+            "feature2_title": { "type": "string" },
+            "feature2_description": { "type": "string" },
+            "feature3_title": { "type": "string" },
+            "feature3_description": { "type": "string" }
+        }
+    },
+    "HomePageNewsletter": {
+        "title": "Homepage Newsletter Section Content",
+        "description": "Content for the newsletter signup section of the homepage.",
+        "type": "object",
+        "properties": {
+            "heading": { "type": "string", "description": "The heading for the section." },
+            "subheading": { "type": "string", "description": "The paragraph below the heading." },
+            "cta": { "type": "string", "description": "Text for the call-to-action button." }
+        }
     }
   },
   "auth": {
@@ -64,6 +100,18 @@
     "/users/{userId}": {
       "schema": { "$ref": "#/entities/User" },
       "description": "Users of the application."
+    },
+    "/content/homepage_hero": {
+      "schema": { "$ref": "#/entities/HomePageHero" },
+      "description": "Content for the homepage hero section."
+    },
+    "/content/homepage_sustainability": {
+      "schema": { "$ref": "#/entities/HomePageSustainability" },
+      "description": "Content for the homepage sustainability section."
+    },
+    "/content/homepage_newsletter": {
+      "schema": { "$ref": "#/entities/HomePageNewsletter" },
+      "description": "Content for the homepage newsletter section."
     }
   }
 }

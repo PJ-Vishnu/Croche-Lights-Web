@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { SidebarProvider, Sidebar, SidebarInset, SidebarHeader, SidebarContent, SidebarMenu, SidebarMenuItem, SidebarMenuButton, SidebarFooter } from "@/components/ui/sidebar";
-import { LayoutDashboard, Package, Settings, Tag, LogOut } from "lucide-react";
+import { LayoutDashboard, Package, Settings, Tag, LogOut, FileText } from "lucide-react";
 import { Logo } from '@/components/Logo';
 import { useAuth } from '@/firebase';
 import { signOut } from 'firebase/auth';
@@ -68,6 +68,14 @@ export default function AdminSidebarLayout({
                         <Link href="/admin/categories">
                             <Tag />
                             <span>Categories</span>
+                        </Link>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+                <SidebarMenuItem>
+                    <SidebarMenuButton asChild>
+                        <Link href="/admin/content">
+                            <FileText />
+                            <span>Content</span>
                         </Link>
                     </SidebarMenuButton>
                 </SidebarMenuItem>

@@ -18,6 +18,12 @@ service cloud.firestore {
       allow get, list: if true;
       allow write: if isSignedIn();
     }
+    
+    // Public read for content, admin write
+    match /content/{docId} {
+        allow read: if true;
+        allow write: if isSignedIn();
+    }
 
     match /settings/{docId} {
         allow read: if true;

@@ -22,3 +22,30 @@ export type Setting = {
     id?: string;
     whatsappNumber: string;
 };
+
+export type HomePageHero = {
+    id?: string;
+    badge?: string;
+    heading?: string;
+    subheading?: string;
+    primaryCta?: string;
+    secondaryCta?: string;
+};
+
+export type HomePageSustainability = {
+    id?: string;
+    heading?: string;
+    feature1_title?: string;
+    feature1_description?: string;
+    feature2_title?: string;
+    feature2_description?: string;
+    feature3_title?: string;
+    feature3_description?: string;
+};
+
+export type HomePageNewsletter = {
+    id?: string;
+    heading?: string;
+    subheading?: string;
+    cta?: string;
+};

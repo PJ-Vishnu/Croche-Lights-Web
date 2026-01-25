@@ -5,13 +5,26 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight, Leaf, HandHeart, Package } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Animated } from '@/components/Animated';
-import { useCollection } from '@/firebase';
+import { useCollection, useDoc } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
-import { Product, Category } from '@/lib/types';
+import { Product, Category, HomePageHero, HomePageSustainability, HomePageNewsletter } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { ProductCard } from '@/components/ProductCard';
+
+
+const parseHighlightedText = (text: string | undefined) => {
+    if (!text) return '';
+    const parts = text.split(/{{|}}/);
+    return parts.map((part, i) =>
+        i % 2 === 1 ? (
+            <span key={i} className="text-primary">{part}</span>
+        ) : (
+            part
+        )
+    );
+};
 
 
 export default function Home() {
@@ -22,29 +35,40 @@ export default function Home() {
   const { data: featuredCategories, loading: categoriesLoading } = useCollection<Category>(
     query(collection(db, 'categories'), where('featured', '==', true))
   );
+  const { data: heroContent, loading: heroLoading } = useDoc<HomePageHero>('content/homepage_hero');
+  const { data: sustainContent, loading: sustainLoading } = useDoc<HomePageSustainability>('content/homepage_sustainability');
+  const { data: newsletterContent, loading: newsletterLoading } = useDoc<HomePageNewsletter>('content/homepage_newsletter');
 
   const heroImageProduct = featuredProducts?.find(p => p.slug === 'sage-green-cardigan');
+
+  const loading = productsLoading || categoriesLoading || heroLoading || sustainLoading || newsletterLoading;
   
   return (
     <div className="container mx-auto px-4">
       <section className="py-12 md:py-16">
         <div className="grid md:grid-cols-2 gap-12 items-center">
           <Animated as="div" className="max-w-lg">
-            <div className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary mb-4">
-              Handmade with Love
-            </div>
-            <h1 className="text-5xl md:text-6xl font-extrabold tracking-tighter mb-4">
-              Handcrafted <span className="text-primary">Warmth</span> for Your Home
-            </h1>
-            <p className="max-w-xl text-lg text-muted-foreground mb-8">
-              Discover our curated collection of artisanal crochet blankets, apparel, and toys made from the finest organic fibers.
-            </p>
+            {heroLoading ? <Skeleton className="h-6 w-48 mb-4" /> : heroContent?.badge && (
+                <div className="inline-flex items-center rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary mb-4">
+                  {heroContent.badge}
+                </div>
+            )}
+            {heroLoading ? <Skeleton className="h-24 w-full mb-4" /> : (
+                <h1 className="text-5xl md:text-6xl font-extrabold tracking-tighter mb-4">
+                  {parseHighlightedText(heroContent?.heading || 'Handcrafted {{Warmth}} for Your Home')}
+                </h1>
+            )}
+            {heroLoading ? <Skeleton className="h-12 w-full mb-8" /> : (
+                <p className="max-w-xl text-lg text-muted-foreground mb-8">
+                  {heroContent?.subheading}
+                </p>
+            )}
             <div className="flex flex-wrap gap-4">
               <Button asChild size="lg">
-                <Link href="/products">Shop the Collection <ArrowRight className="ml-2 h-5 w-5" /></Link>
+                <Link href="/products">{heroContent?.primaryCta || "Shop the Collection"} <ArrowRight className="ml-2 h-5 w-5" /></Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <Link href="#">View Lookbook</Link>
+                <Link href="#">{heroContent?.secondaryCta || "View Lookbook"}</Link>
               </Button>
             </div>
           </Animated>
@@ -138,43 +162,49 @@ export default function Home() {
       <section className="py-20 md:py-32">
         <Animated as="div" className="bg-card p-12 rounded-2xl" scrollTrigger>
           <div className="max-w-3xl mx-auto text-center">
-            <h2 className="text-4xl font-bold tracking-tighter">Every stitch tells a story of sustainability and care.</h2>
+            {sustainLoading ? <Skeleton className="h-10 w-full" /> : (
+                 <h2 className="text-4xl font-bold tracking-tighter">{sustainContent?.heading || 'Every stitch tells a story of sustainability and care.'}</h2>
+            )}
           </div>
-          <Animated as="div" className="grid md:grid-cols-3 gap-12 mt-16 max-w-5xl mx-auto" stagger={0.1}>
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 text-primary mb-4">
-                <Leaf className="h-6 w-6" />
-              </div>
-              <h3 className="text-xl font-bold mb-2">Organic Fibers</h3>
-              <p className="text-muted-foreground">We source only natural, GOTS-certified yarns and sustainable bamboo blends for ultimate softness.</p>
-            </div>
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 text-primary mb-4">
-                <HandHeart className="h-6 w-6" />
-              </div>
-              <h3 className="text-xl font-bold mb-2">Hand-Stitched Care</h3>
-              <p className="text-muted-foreground">Each piece is meticulously crafted by hand, ensuring no two items are exactly alike. True one-of-a-kind art.</p>
-            </div>
-            <div className="text-center">
-              <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 text-primary mb-4">
-                <Package className="h-6 w-6" />
-              </div>
-              <h3 className="text-xl font-bold mb-2">Eco-Conscious Shipping</h3>
-              <p className="text-muted-foreground">Beautifully packaged in plastic-free, compostable mailers and shipped globally with carbon offsets.</p>
-            </div>
-          </Animated>
+          {sustainLoading ? <Skeleton className="h-48 w-full mt-16" /> : (
+            <Animated as="div" className="grid md:grid-cols-3 gap-12 mt-16 max-w-5xl mx-auto" stagger={0.1}>
+                <div className="text-center">
+                <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 text-primary mb-4">
+                    <Leaf className="h-6 w-6" />
+                </div>
+                <h3 className="text-xl font-bold mb-2">{sustainContent?.feature1_title || 'Organic Fibers'}</h3>
+                <p className="text-muted-foreground">{sustainContent?.feature1_description || 'We source only natural, GOTS-certified yarns and sustainable bamboo blends for ultimate softness.'}</p>
+                </div>
+                <div className="text-center">
+                <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 text-primary mb-4">
+                    <HandHeart className="h-6 w-6" />
+                </div>
+                <h3 className="text-xl font-bold mb-2">{sustainContent?.feature2_title || 'Hand-Stitched Care'}</h3>
+                <p className="text-muted-foreground">{sustainContent?.feature2_description || 'Each piece is meticulously crafted by hand, ensuring no two items are exactly alike. True one-of-a-kind art.'}</p>
+                </div>
+                <div className="text-center">
+                <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-primary/10 text-primary mb-4">
+                    <Package className="h-6 w-6" />
+                </div>
+                <h3 className="text-xl font-bold mb-2">{sustainContent?.feature3_title || 'Eco-Conscious Shipping'}</h3>
+                <p className="text-muted-foreground">{sustainContent?.feature3_description || 'Beautifully packaged in plastic-free, compostable mailers and shipped globally with carbon offsets.'}</p>
+                </div>
+            </Animated>
+          )}
         </Animated>
       </section>
 
       <section className="py-20">
         <Animated as="div" className="bg-accent p-12 md:p-20 rounded-2xl text-center" scrollTrigger>
-          <h2 className="text-4xl font-bold tracking-tighter text-accent-foreground">Join our cozy circle</h2>
-          <p className="max-w-xl mx-auto text-accent-foreground/80 mt-4 mb-8">
-            Get 15% off your first order and stay updated on our latest lookbook, shop collections, and drops.
-          </p>
+            {newsletterLoading ? <Skeleton className="h-10 w-full" /> : <h2 className="text-4xl font-bold tracking-tighter text-accent-foreground">{newsletterContent?.heading || 'Join our cozy circle'}</h2> }
+            {newsletterLoading ? <Skeleton className="h-8 w-3/4 mx-auto mt-4 mb-8" /> : (
+                <p className="max-w-xl mx-auto text-accent-foreground/80 mt-4 mb-8">
+                  {newsletterContent?.subheading || 'Get 15% off your first order and stay updated on our latest lookbook, shop collections, and drops.'}
+                </p>
+            )}
           <form className="max-w-sm mx-auto flex gap-2">
             <Input type="email" placeholder="Your email address" className="bg-white" />
-            <Button type="submit">Sign Me Up</Button>
+            <Button type="submit">{newsletterContent?.cta || 'Sign Me Up'}</Button>
           </form>
         </Animated>
       </section>

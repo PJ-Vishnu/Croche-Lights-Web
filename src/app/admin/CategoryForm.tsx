@@ -51,52 +51,38 @@ export function CategoryForm({ category }: CategoryFormProps) {
         },
     })
 
-    function onSubmit(data: CategoryFormValues) {
+    async function onSubmit(data: CategoryFormValues) {
         setIsSubmitting(true);
-        
-        if (category) {
-            const categoryRef = doc(db, 'categories', category.id);
-            updateDoc(categoryRef, data)
-                .then(() => {
-                    toast({
-                        title: `Category updated`,
-                        description: `${data.name} has been saved.`,
-                    });
-                    router.push('/admin/categories');
-                    router.refresh();
-                })
-                .catch((error) => {
-                    errorEmitter.emit('permission-error', new FirestorePermissionError({
-                        path: categoryRef.path,
-                        operation: 'update',
-                        requestResourceData: data,
-                    }, error));
-                })
-                .finally(() => {
-                    setIsSubmitting(false);
+        try {
+            if (category) {
+                const categoryRef = doc(db, 'categories', category.id);
+                await updateDoc(categoryRef, data);
+                toast({
+                    title: `Category updated`,
+                    description: `${data.name} has been saved.`,
                 });
-
-        } else {
-            const categoriesCol = collection(db, 'categories');
-            addDoc(categoriesCol, data)
-                .then(() => {
-                    toast({
-                        title: `Category created`,
-                        description: `${data.name} has been saved.`,
-                    });
-                    router.push('/admin/categories');
-                    router.refresh(); // revalidate cache
-                })
-                .catch((error) => {
-                    errorEmitter.emit('permission-error', new FirestorePermissionError({
-                        path: categoriesCol.path,
-                        operation: 'create',
-                        requestResourceData: data,
-                    }, error));
-                })
-                .finally(() => {
-                    setIsSubmitting(false);
+                router.push('/admin/categories');
+                router.refresh();
+            } else {
+                const categoriesCol = collection(db, 'categories');
+                await addDoc(categoriesCol, data);
+                toast({
+                    title: `Category created`,
+                    description: `${data.name} has been saved.`,
                 });
+                router.push('/admin/categories');
+                router.refresh();
+            }
+        } catch (error) {
+            const isUpdate = !!category;
+            const ref = isUpdate ? doc(db, 'categories', category!.id) : collection(db, 'categories');
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: ref.path,
+                operation: isUpdate ? 'update' : 'create',
+                requestResourceData: data,
+            }, error as Error));
+        } finally {
+            setIsSubmitting(false);
         }
     }
 

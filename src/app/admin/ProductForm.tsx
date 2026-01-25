@@ -72,73 +72,60 @@ export function ProductForm({ product }: ProductFormProps) {
 
     async function onSubmit(data: ProductFormValues) {
         setIsSubmitting(true);
-        try {
-            let imageUrl = product?.image || '';
+        const isEditing = !!product;
 
-            if (product) { // Editing existing product
+        try {
+            if (isEditing) {
+                // Editing existing product
+                let imageUrl = product.image;
                 if (imageFile) {
                     if (product.image) {
-                       await deleteFileByUrl(storage, product.image).catch(e => console.warn("Could not delete old image", e));
+                        await deleteFileByUrl(storage, product.image).catch(e => console.warn("Could not delete old image", e));
                     }
                     const imagePath = `products/${product.id}/${imageFile.name}`;
                     imageUrl = await uploadFile(storage, imageFile, imagePath);
                 }
                 const productRef = doc(db, 'products', product.id);
                 const dataToUpdate = { ...data, image: imageUrl };
-                updateDoc(productRef, dataToUpdate)
-                    .then(() => {
-                        toast({ title: `Product updated`, description: `${data.name} has been saved.` });
-                        router.push('/admin/products');
-                        router.refresh();
-                    })
-                    .catch(error => {
-                        errorEmitter.emit('permission-error', new FirestorePermissionError({
-                            path: productRef.path,
-                            operation: 'update',
-                            requestResourceData: dataToUpdate,
-                        }, error));
-                    })
-                    .finally(() => setIsSubmitting(false));
-
-            } else { // Creating new product
+                await updateDoc(productRef, dataToUpdate);
+                toast({ title: `Product updated`, description: `${data.name} has been saved.` });
+                router.push('/admin/products');
+                router.refresh();
+            } else {
+                // Creating new product
                 if (!imageFile) {
-                    toast({
-                        variant: 'destructive',
-                        title: 'Image Required',
-                        description: 'Please upload an image for the new product.',
-                    });
-                    setIsSubmitting(false);
+                    toast({ variant: 'destructive', title: 'Image Required', description: 'Please upload an image for the new product.' });
+                    setIsSubmitting(false); // Exit early
                     return;
                 }
                 const newProductRef = doc(collection(db, 'products'));
                 const documentId = newProductRef.id;
-                
                 const imagePath = `products/${documentId}/${imageFile.name}`;
-                imageUrl = await uploadFile(storage, imageFile, imagePath);
-                
+                const imageUrl = await uploadFile(storage, imageFile, imagePath);
                 const dataToCreate = { ...data, image: imageUrl, views: 0 };
-                setDoc(newProductRef, dataToCreate)
-                    .then(() => {
-                         toast({ title: `Product created`, description: `${data.name} has been saved.` });
-                         router.push('/admin/products');
-                         router.refresh();
-                    })
-                    .catch(error => {
-                        errorEmitter.emit('permission-error', new FirestorePermissionError({
-                            path: newProductRef.path,
-                            operation: 'create',
-                            requestResourceData: dataToCreate,
-                        }, error));
-                    })
-                    .finally(() => setIsSubmitting(false));
+                await setDoc(newProductRef, dataToCreate);
+                toast({ title: `Product created`, description: `${data.name} has been saved.` });
+                router.push('/admin/products');
+                router.refresh();
             }
-
         } catch (error) {
-            toast({
-                variant: 'destructive',
-                title: 'Error',
-                description: 'There was a problem saving the product.',
-            });
+            const path = isEditing ? `products/${product.id}` : 'products';
+            const operation = isEditing ? 'update' : 'create';
+            // Distinguish between storage and firestore errors
+            if (error instanceof Error && 'code' in error && (error as any).code?.includes('storage')) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Image Upload Error',
+                    description: 'Could not upload image. Check storage permissions.'
+                });
+            } else {
+                 errorEmitter.emit('permission-error', new FirestorePermissionError({
+                    path,
+                    operation: operation as 'update' | 'create',
+                    requestResourceData: data
+                }, error as Error));
+            }
+        } finally {
             setIsSubmitting(false);
         }
     }

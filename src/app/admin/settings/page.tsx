@@ -5,24 +5,50 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import { useSettings, useFirestore } from "@/firebase";
+import { useState } from "react";
+import { Loader2 } from "lucide-react";
+import { doc, setDoc } from "firebase/firestore";
 
 export default function AdminSettingsPage() {
     const { toast } = useToast();
+    const { settings, loading } = useSettings();
+    const db = useFirestore();
+    const [isContactSubmitting, setIsContactSubmitting] = useState(false);
+    const [isCredentialsSubmitting, setIsCredentialsSubmitting] = useState(false);
+    const [whatsappNumber, setWhatsappNumber] = useState(settings?.whatsappNumber || '');
 
-    const handleContactSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    useState(() => {
+        if (settings) {
+            setWhatsappNumber(settings.whatsappNumber);
+        }
+    });
+
+    const handleContactSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        const formData = new FormData(event.currentTarget);
-        const whatsappNumber = formData.get('whatsapp-number');
-        console.log("Updating WhatsApp Number to:", whatsappNumber);
-        // Here you would save the number to your backend
-        toast({
-            title: "Settings Saved",
-            description: "Your WhatsApp number has been updated.",
-        })
+        setIsContactSubmitting(true);
+        try {
+            const settingsRef = doc(db, 'settings', 'contact');
+            await setDoc(settingsRef, { whatsappNumber });
+            toast({
+                title: "Settings Saved",
+                description: "Your WhatsApp number has been updated.",
+            });
+        } catch (error) {
+            console.error("Error saving settings:", error);
+            toast({
+                variant: 'destructive',
+                title: "Error",
+                description: "There was a problem saving your settings.",
+            });
+        } finally {
+            setIsContactSubmitting(false);
+        }
     }
 
     const handleCredentialsSubmit = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        setIsCredentialsSubmitting(true);
         const formData = new FormData(event.currentTarget);
         const currentPassword = formData.get('current-password');
         const newPassword = formData.get('new-password');
@@ -34,16 +60,22 @@ export default function AdminSettingsPage() {
                 title: "Error",
                 description: "New passwords do not match.",
             });
+            setIsCredentialsSubmitting(false);
             return;
         }
 
+        // This is where you would call your auth provider to update the password
         console.log("Updating credentials...", { currentPassword, newPassword });
-        // Here you would call an API to update the password
-        toast({
-            title: "Credentials Updated",
-            description: "Your password has been changed successfully.",
-        });
-        (event.target as HTMLFormElement).reset();
+        
+        // Simulating an API call
+        setTimeout(() => {
+            toast({
+                title: "Credentials Updated",
+                description: "Your password has been changed successfully.",
+            });
+            (event.target as HTMLFormElement).reset();
+            setIsCredentialsSubmitting(false);
+        }, 1000);
     }
 
     return (
@@ -60,10 +92,20 @@ export default function AdminSettingsPage() {
                             <div className="space-y-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="whatsapp-number">WhatsApp Number</Label>
-                                    <Input id="whatsapp-number" name="whatsapp-number" placeholder="e.g. 11234567890" defaultValue="11234567890" />
+                                    <Input 
+                                        id="whatsapp-number" 
+                                        name="whatsapp-number" 
+                                        placeholder="e.g. 11234567890" 
+                                        value={whatsappNumber}
+                                        onChange={(e) => setWhatsappNumber(e.target.value)}
+                                        disabled={loading || isContactSubmitting}
+                                    />
                                     <p className="text-sm text-muted-foreground">This number will be used for the 'Buy on WhatsApp' button.</p>
                                 </div>
-                                <Button type="submit">Save Changes</Button>
+                                <Button type="submit" disabled={loading || isContactSubmitting}>
+                                    {isContactSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    Save Changes
+                                </Button>
                             </div>
                         </form>
                     </CardContent>
@@ -78,17 +120,20 @@ export default function AdminSettingsPage() {
                             <div className="space-y-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="current-password">Current Password</Label>
-                                    <Input id="current-password" name="current-password" type="password" required />
+                                    <Input id="current-password" name="current-password" type="password" required disabled={isCredentialsSubmitting}/>
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="new-password">New Password</Label>
-                                    <Input id="new-password" name="new-password" type="password" required />
+                                    <Input id="new-password" name="new-password" type="password" required disabled={isCredentialsSubmitting}/>
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="confirm-password">Confirm New Password</Label>
-                                    <Input id="confirm-password" name="confirm-password" type="password" required />
+                                    <Input id="confirm-password" name="confirm-password" type="password" required disabled={isCredentialsSubmitting}/>
                                 </div>
-                                <Button type="submit">Update Password</Button>
+                                <Button type="submit" disabled={isCredentialsSubmitting}>
+                                    {isCredentialsSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                    Update Password
+                                </Button>
                             </div>
                         </form>
                     </CardContent>

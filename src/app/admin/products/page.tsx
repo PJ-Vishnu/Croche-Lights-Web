@@ -1,11 +1,14 @@
-import { getProducts } from "@/lib/data";
+'use client';
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { PlusCircle } from "lucide-react";
 import { ProductsClientPage } from "./ProductsClientPage";
+import { useCollection } from "@/firebase";
+import { Product } from "@/lib/types";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AdminProductsPage() {
-    const products = getProducts();
+    const { data: products, loading } = useCollection<Product>('products');
 
     return (
         <div>
@@ -18,7 +21,11 @@ export default function AdminProductsPage() {
                     </Link>
                 </Button>
             </div>
-            <ProductsClientPage products={products} />
+            {loading ? (
+                <Skeleton className="h-96 w-full" />
+            ) : (
+                <ProductsClientPage products={products || []} />
+            )}
         </div>
     )
 }

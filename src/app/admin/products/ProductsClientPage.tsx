@@ -18,7 +18,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
   } from "@/components/ui/dropdown-menu"
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import {
     AlertDialog,
@@ -30,6 +30,11 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { useFirestore, useStorage } from '@/firebase';
+import { doc, deleteDoc } from 'firebase/firestore';
+import { deleteFileByUrl } from '@/firebase/storage';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 
 type ProductsClientPageProps = {
@@ -38,20 +43,49 @@ type ProductsClientPageProps = {
 
 export function ProductsClientPage({ products }: ProductsClientPageProps) {
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
     const [productToDelete, setProductToDelete] = useState<Product | null>(null);
+    const db = useFirestore();
+    const storage = useStorage();
+    const { toast } = useToast();
+    const router = useRouter();
     
     const formatPrice = (price: number) => new Intl.NumberFormat('en-US', {
         style: 'currency',
         currency: 'USD',
       }).format(price);
 
-    const handleDelete = () => {
+    const handleDelete = async () => {
         if (!productToDelete) return;
-        // Here you would typically call an API to delete the product
-        console.log(`Delete product with ID: ${productToDelete.id}`);
-        // And then refetch or update the local state
-        setShowDeleteDialog(false);
-        setProductToDelete(null);
+        
+        setIsDeleting(true);
+        try {
+            // Delete Firestore document
+            const productRef = doc(db, 'products', productToDelete.id);
+            await deleteDoc(productRef);
+
+            // Delete image from Storage
+            if (productToDelete.image) {
+                await deleteFileByUrl(storage, productToDelete.image);
+            }
+
+            toast({
+                title: 'Product Deleted',
+                description: `The product "${productToDelete.name}" has been deleted.`,
+            });
+            router.refresh();
+        } catch (error) {
+            console.error("Error deleting product:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'There was a problem deleting the product.',
+            });
+        } finally {
+            setIsDeleting(false);
+            setShowDeleteDialog(false);
+            setProductToDelete(null);
+        }
     }
 
     return (
@@ -116,8 +150,10 @@ export function ProductsClientPage({ products }: ProductsClientPageProps) {
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction
                         onClick={handleDelete}
+                        disabled={isDeleting}
                         className="bg-destructive hover:bg-destructive/90"
                     >
+                        {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         Delete
                     </AlertDialogAction>
                     </AlertDialogFooter>

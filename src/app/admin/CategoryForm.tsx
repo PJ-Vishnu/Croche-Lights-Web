@@ -3,6 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import * as z from "zod"
+import { useState } from "react"
+import { addDoc, collection, doc, updateDoc } from "firebase/firestore"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -19,6 +21,8 @@ import type { Category } from "@/lib/types"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
+import { useFirestore } from "@/firebase"
+import { Loader2 } from "lucide-react"
 
 const categoryFormSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -34,6 +38,8 @@ type CategoryFormProps = {
 export function CategoryForm({ category }: CategoryFormProps) {
     const { toast } = useToast();
     const router = useRouter();
+    const db = useFirestore();
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     const defaultValues: Partial<CategoryFormValues> = category ? {
         ...category,
@@ -44,14 +50,37 @@ export function CategoryForm({ category }: CategoryFormProps) {
         defaultValues,
     })
 
-    function onSubmit(data: CategoryFormValues) {
-        // Here you would call an API to save the category data
-        console.log("Category data submitted:", data)
-        toast({
-            title: `Category ${category ? 'updated' : 'created'}`,
-            description: `${data.name} has been saved.`,
-        })
-        router.push('/admin/categories');
+    async function onSubmit(data: CategoryFormValues) {
+        setIsSubmitting(true);
+        try {
+            if (category) {
+                // Update existing category
+                const categoryRef = doc(db, 'categories', category.id);
+                await updateDoc(categoryRef, data);
+                toast({
+                    title: `Category updated`,
+                    description: `${data.name} has been saved.`,
+                });
+            } else {
+                // Create new category
+                await addDoc(collection(db, 'categories'), data);
+                toast({
+                    title: `Category created`,
+                    description: `${data.name} has been saved.`,
+                });
+            }
+            router.push('/admin/categories');
+            router.refresh(); // revalidate cache
+        } catch (error) {
+            console.error("Error saving category:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'There was a problem saving the category.',
+            })
+        } finally {
+            setIsSubmitting(false);
+        }
     }
 
     return (
@@ -91,7 +120,8 @@ export function CategoryForm({ category }: CategoryFormProps) {
                         </FormItem>
                         )}
                     />
-                    <Button type="submit">
+                    <Button type="submit" disabled={isSubmitting}>
+                        {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         {category ? 'Update Category' : 'Create Category'}
                     </Button>
                 </form>

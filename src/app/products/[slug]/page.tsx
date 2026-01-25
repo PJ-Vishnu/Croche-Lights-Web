@@ -1,9 +1,12 @@
+'use client';
 import { notFound } from 'next/navigation';
 import Image from 'next/image';
-import { getProductBySlug } from '@/lib/data';
+import { useDocBySlug } from '@/firebase';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
 import { Animated } from '@/components/Animated';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import type { Product } from '@/lib/types';
 
 type ProductDetailPageProps = {
   params: {
@@ -11,22 +14,29 @@ type ProductDetailPageProps = {
   };
 };
 
-export async function generateMetadata({ params }: ProductDetailPageProps) {
-  const product = getProductBySlug(params.slug);
-  if (!product) {
-    return {
-      title: 'Product not found',
-    };
-  }
-  return {
-    title: `${product.name} - StitchedWarmth`,
-    description: product.description,
-  };
-}
-
-
 export default function ProductDetailPage({ params }: ProductDetailPageProps) {
-  const product = getProductBySlug(params.slug);
+  const { data: product, loading } = useDocBySlug<Product>('products', params.slug);
+
+  if (loading) {
+    return (
+        <div className="container mx-auto px-4 py-12 md:py-20">
+            <div className="grid md:grid-cols-2 gap-8 lg:gap-16 items-start">
+                <Skeleton className="w-full h-auto aspect-square rounded-lg" />
+                <div className="flex flex-col gap-4">
+                    <Skeleton className="w-24 h-6" />
+                    <Skeleton className="w-3/4 h-12" />
+                    <Skeleton className="w-1/4 h-10" />
+                    <div className="space-y-2 mt-4">
+                        <Skeleton className="w-full h-5" />
+                        <Skeleton className="w-full h-5" />
+                        <Skeleton className="w-2/3 h-5" />
+                    </div>
+                    <Skeleton className="w-48 h-12 mt-6" />
+                </div>
+            </div>
+        </div>
+    );
+  }
 
   if (!product) {
     notFound();

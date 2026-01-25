@@ -15,3 +15,8 @@ export type Category = {
   slug: string;
   name: string;
 };
+
+export type Setting = {
+    id?: string;
+    whatsappNumber: string;
+};

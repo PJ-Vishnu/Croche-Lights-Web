@@ -1,11 +1,14 @@
-import { getCategories } from "@/lib/data";
+'use client';
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { PlusCircle } from "lucide-react";
 import { CategoriesClientPage } from "./CategoriesClientPage";
+import { useCollection } from "@/firebase";
+import type { Category } from "@/lib/types";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function AdminCategoriesPage() {
-    const categories = getCategories();
+    const { data: categories, loading } = useCollection<Category>('categories');
 
     return (
         <div>
@@ -18,7 +21,11 @@ export default function AdminCategoriesPage() {
                     </Link>
                 </Button>
             </div>
-            <CategoriesClientPage categories={categories} />
+            {loading ? (
+                <Skeleton className="h-64 w-full" />
+            ) : (
+                <CategoriesClientPage categories={categories || []} />
+            )}
         </div>
     )
 }

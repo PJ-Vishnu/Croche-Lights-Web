@@ -1,6 +1,9 @@
-import { getProductBySlug } from "@/lib/data";
+'use client';
+import { useDocBySlug } from "@/firebase";
 import { notFound } from "next/navigation";
 import { ProductForm } from "../../../ProductForm";
+import type { Product } from "@/lib/types";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type EditProductPageProps = {
     params: {
@@ -9,7 +12,17 @@ type EditProductPageProps = {
   };
   
 export default function EditProductPage({ params }: EditProductPageProps) {
-    const product = getProductBySlug(params.slug);
+    const { data: product, loading } = useDocBySlug<Product>('products', params.slug);
+
+    if (loading) {
+        return (
+            <div>
+                <Skeleton className="h-10 w-1/3 mb-8" />
+                <Skeleton className="h-[800px] w-full" />
+            </div>
+        )
+    }
+    
     if (!product) {
         notFound();
     }

@@ -18,7 +18,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
   } from "@/components/ui/dropdown-menu"
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, Loader2 } from "lucide-react";
 import {
     AlertDialog,
     AlertDialogAction,
@@ -29,6 +29,10 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { useFirestore } from '@/firebase';
+import { doc, deleteDoc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { useRouter } from 'next/navigation';
 
 
 type CategoriesClientPageProps = {
@@ -37,15 +41,37 @@ type CategoriesClientPageProps = {
 
 export function CategoriesClientPage({ categories }: CategoriesClientPageProps) {
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+    const [isDeleting, setIsDeleting] = useState(false);
     const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
+    const db = useFirestore();
+    const { toast } = useToast();
+    const router = useRouter();
 
-    const handleDelete = () => {
+    const handleDelete = async () => {
         if (!categoryToDelete) return;
-        // Here you would typically call an API to delete the category
-        console.log(`Delete category with ID: ${categoryToDelete.id}`);
-        // And then refetch or update the local state
-        setShowDeleteDialog(false);
-        setCategoryToDelete(null);
+
+        setIsDeleting(true);
+        try {
+            const categoryRef = doc(db, 'categories', categoryToDelete.id);
+            await deleteDoc(categoryRef);
+            
+            toast({
+                title: 'Category Deleted',
+                description: `The category "${categoryToDelete.name}" has been deleted.`,
+            });
+            router.refresh(); // Re-fetch data
+        } catch (error) {
+            console.error("Error deleting category: ", error);
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'There was a problem deleting the category.',
+            })
+        } finally {
+            setIsDeleting(false);
+            setShowDeleteDialog(false);
+            setCategoryToDelete(null);
+        }
     }
 
     return (
@@ -108,8 +134,10 @@ export function CategoriesClientPage({ categories }: CategoriesClientPageProps) 
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
                     <AlertDialogAction
                         onClick={handleDelete}
+                        disabled={isDeleting}
                         className="bg-destructive hover:bg-destructive/90"
                     >
+                        {isDeleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                         Delete
                     </AlertDialogAction>
                     </AlertDialogFooter>

@@ -1,7 +1,8 @@
 'use client';
 
 import { Button } from './ui/button';
-import { MessageCircle } from 'lucide-react';
+import { MessageCircle, Loader2 } from 'lucide-react';
+import { useSettings } from '@/firebase';
 
 type WhatsAppButtonProps = {
   productName: string;
@@ -9,7 +10,18 @@ type WhatsAppButtonProps = {
 };
 
 export function WhatsAppButton({ productName, price }: WhatsAppButtonProps) {
-  const whatsAppNumber = '11234567890'; // Replace with your WhatsApp Business number
+  const { settings, loading } = useSettings();
+  
+  if (loading) {
+    return (
+        <Button size="lg" className="w-full sm:w-auto" disabled>
+            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+            Loading...
+        </Button>
+    )
+  }
+
+  const whatsAppNumber = settings?.whatsappNumber || '';
   const message = encodeURIComponent(
     `Hi! I'm interested in the ${productName} for ${price}.`
   );

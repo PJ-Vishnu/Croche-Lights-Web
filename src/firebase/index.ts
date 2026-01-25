@@ -22,3 +22,5 @@ export { FirebaseClientProvider } from './client-provider';
 export { useUser } from './auth/use-user';
 export { useCollection } from './firestore/use-collection';
 export { useDoc } from './firestore/use-doc';
+export { useDocBySlug } from './firestore/use-doc-by-slug';
+export { useSettings } from '../hooks/use-settings';

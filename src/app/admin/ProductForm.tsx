@@ -5,6 +5,9 @@ import { useForm } from "react-hook-form"
 import * as z from "zod"
 import { useState } from "react"
 import Image from "next/image"
+import { addDoc, collection, doc, updateDoc, setDoc } from "firebase/firestore"
+import { useFirestore, useStorage } from "@/firebase"
+import { uploadFile, deleteFileByUrl } from "@/firebase/storage"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -23,6 +26,7 @@ import type { Product } from "@/lib/types"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
+import { Loader2 } from "lucide-react"
 
 const productFormSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -43,26 +47,78 @@ type ProductFormProps = {
 export function ProductForm({ product }: ProductFormProps) {
     const { toast } = useToast();
     const router = useRouter();
+    const db = useFirestore();
+    const storage = useStorage();
+    const [isSubmitting, setIsSubmitting] = useState(false);
     const [imagePreview, setImagePreview] = useState<string | null>(product?.image || null);
+    const [imageFile, setImageFile] = useState<File | null>(null);
 
     const form = useForm<ProductFormValues>({
         resolver: zodResolver(productFormSchema),
-        defaultValues: product ? { ...product, image: undefined } : { featured: false, image: undefined },
+        defaultValues: product ? { ...product, image: undefined } : { featured: false, price: 0, image: undefined },
     })
 
-    function onSubmit(data: ProductFormValues) {
-        // Here you would call an API to save the product data and upload the image file
-        console.log("Product data submitted:", data)
-        if(data.image && data.image.length > 0) {
-            console.log("Image file to upload:", data.image[0]);
-        }
+    async function onSubmit(data: ProductFormValues) {
+        setIsSubmitting(true);
+        try {
+            let imageUrl = product?.image || '';
+            let documentId = product?.id;
 
-        toast({
-            title: `Product ${product ? 'updated' : 'created'}`,
-            description: `${data.name} has been saved.`,
-        })
-        // redirect to products page
-        router.push('/admin/products');
+            if (product) { // Editing existing product
+                if (imageFile) {
+                    // Delete old image if it exists
+                    if (product.image) {
+                        try {
+                            await deleteFileByUrl(storage, product.image);
+                        } catch (error) {
+                            console.warn("Could not delete old image, maybe it doesn't exist?", error);
+                        }
+                    }
+                    // Upload new image
+                    const imagePath = `products/${product.id}/${imageFile.name}`;
+                    imageUrl = await uploadFile(storage, imageFile, imagePath);
+                }
+                const productRef = doc(db, 'products', product.id);
+                await updateDoc(productRef, { ...data, image: imageUrl });
+
+            } else { // Creating new product
+                // Create a new doc ref to get an ID
+                const newProductRef = doc(collection(db, 'products'));
+                documentId = newProductRef.id;
+
+                if (imageFile) {
+                    const imagePath = `products/${documentId}/${imageFile.name}`;
+                    imageUrl = await uploadFile(storage, imageFile, imagePath);
+                } else {
+                    toast({
+                        variant: 'destructive',
+                        title: 'Image Required',
+                        description: 'Please upload an image for the new product.',
+                    });
+                    setIsSubmitting(false);
+                    return;
+                }
+                await setDoc(newProductRef, { ...data, image: imageUrl, views: 0 });
+            }
+
+            toast({
+                title: `Product ${product ? 'updated' : 'created'}`,
+                description: `${data.name} has been saved.`,
+            });
+            
+            router.push('/admin/products');
+            router.refresh();
+
+        } catch (error) {
+            console.error("Error saving product:", error);
+            toast({
+                variant: 'destructive',
+                title: 'Error',
+                description: 'There was a problem saving the product.',
+            });
+        } finally {
+            setIsSubmitting(false);
+        }
     }
 
     return (
@@ -81,7 +137,7 @@ export function ProductForm({ product }: ProductFormProps) {
                     <FormItem>
                         <FormLabel>Name</FormLabel>
                         <FormControl>
-                        <Input placeholder="Cozy Bear Amigurumi" {...field} />
+                        <Input placeholder="Cozy Bear Amigurumi" {...field} disabled={isSubmitting}/>
                         </FormControl>
                         <FormMessage />
                     </FormItem>
@@ -94,7 +150,7 @@ export function ProductForm({ product }: ProductFormProps) {
                     <FormItem>
                         <FormLabel>Slug</FormLabel>
                         <FormControl>
-                        <Input placeholder="cozy-bear-amigurumi" {...field} />
+                        <Input placeholder="cozy-bear-amigurumi" {...field} disabled={isSubmitting}/>
                         </FormControl>
                         <FormDescription>
                         This is the URL-friendly version of the name.
@@ -112,7 +168,7 @@ export function ProductForm({ product }: ProductFormProps) {
                     <FormItem>
                         <FormLabel>Description</FormLabel>
                         <FormControl>
-                        <Textarea placeholder="A soft, huggable bear friend..." {...field} />
+                        <Textarea placeholder="A soft, huggable bear friend..." {...field} disabled={isSubmitting}/>
                         </FormControl>
                         <FormMessage />
                     </FormItem>
@@ -127,7 +183,7 @@ export function ProductForm({ product }: ProductFormProps) {
                         <FormItem>
                             <FormLabel>Price</FormLabel>
                             <FormControl>
-                            <Input type="number" placeholder="25.00" {...field} />
+                            <Input type="number" placeholder="25.00" {...field} disabled={isSubmitting}/>
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -140,7 +196,7 @@ export function ProductForm({ product }: ProductFormProps) {
                         <FormItem>
                             <FormLabel>Category</FormLabel>
                             <FormControl>
-                            <Input placeholder="toys" {...field} />
+                            <Input placeholder="toys" {...field} disabled={isSubmitting}/>
                             </FormControl>
                             <FormMessage />
                         </FormItem>
@@ -158,12 +214,15 @@ export function ProductForm({ product }: ProductFormProps) {
                                <Input 
                                     type="file" 
                                     accept="image/*"
+                                    disabled={isSubmitting}
                                     onChange={(e) => {
                                         const file = e.target.files?.[0];
                                         if (file) {
+                                            setImageFile(file);
                                             setImagePreview(URL.createObjectURL(file));
-                                            field.onChange(e.target.files);
+                                            field.onChange(file); // Inform react-hook-form
                                         } else {
+                                            setImageFile(null);
                                             setImagePreview(product?.image ?? null);
                                             field.onChange(null);
                                         }
@@ -193,8 +252,9 @@ export function ProductForm({ product }: ProductFormProps) {
                         <FormItem className="flex flex-row items-start space-x-3 space-y-0 rounded-md border p-4">
                         <FormControl>
                             <Checkbox
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                                disabled={isSubmitting}
                             />
                         </FormControl>
                         <div className="space-y-1 leading-none">
@@ -209,7 +269,8 @@ export function ProductForm({ product }: ProductFormProps) {
                     )}
                 />
 
-                <Button type="submit">
+                <Button type="submit" disabled={isSubmitting}>
+                    {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     {product ? 'Update Product' : 'Create Product'}
                 </Button>
                 </form>

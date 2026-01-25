@@ -1,23 +1,32 @@
+'use client';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { ArrowRight, Leaf, HandHeart, Package } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Animated } from '@/components/Animated';
+import { useCollection } from '@/firebase';
+import { collection, query, where } from 'firebase/firestore';
+import { useFirestore } from '@/firebase';
+import { Product } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
-const heroImage = PlaceHolderImages.find(p => p.id === 'hero-image');
-const decorImage = PlaceHolderImages.find(p => p.id === 'collection-decor');
-const apparelImage = PlaceHolderImages.find(p => p.id === 'product-2');
-const toysImage = PlaceHolderImages.find(p => p.id === 'product-1');
-
-const collections = [
-  { name: 'Home Decor', href: '/products?category=decor', image: decorImage },
-  { name: 'Apparel', href: '/products?category=apparel', image: apparelImage },
-  { name: 'Toys', href: '/products?category=toys', image: toysImage },
-];
 
 export default function Home() {
+  const db = useFirestore();
+  const { data: products, loading } = useCollection<Product>(
+    query(collection(db, 'products'), where('featured', '==', true))
+  );
+
+  const heroImageProduct = products?.find(p => p.slug === 'sage-green-cardigan');
+  
+  const collections = [
+    { name: 'Home Decor', href: '/products?category=decor', image: products?.find(p => p.category === 'decor')?.image },
+    { name: 'Apparel', href: '/products?category=apparel', image: products?.find(p => p.category === 'apparel')?.image },
+    { name: 'Toys', href: '/products?category=toys', image: products?.find(p => p.category === 'toys')?.image },
+  ];
+
+
   return (
     <div className="container mx-auto px-4">
       <section className="py-12 md:py-16">
@@ -42,14 +51,14 @@ export default function Home() {
             </div>
           </Animated>
           <Animated delay={0.2} className="hidden md:block">
-            {heroImage && (
+            {loading && <Skeleton className="rounded-2xl w-full h-[500px]" />}
+            {heroImageProduct && (
               <Image
-                src={heroImage.imageUrl}
-                alt={heroImage.description}
+                src={heroImageProduct.image}
+                alt={heroImageProduct.name}
                 width={800}
                 height={600}
                 className="rounded-2xl object-cover w-full h-[500px] shadow-lg"
-                data-ai-hint={heroImage.imageHint}
                 priority
               />
             )}
@@ -67,16 +76,18 @@ export default function Home() {
             </div>
         </Animated>
         <Animated as="div" scrollTrigger stagger={0.1} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-          {collections.map((collection) => (
+          {loading && Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="aspect-square w-full rounded-2xl" />
+          ))}
+          {!loading && collections.map((collection) => (
             <Link href={collection.href} key={collection.name} className="group relative block">
               <div className="aspect-square w-full relative overflow-hidden rounded-2xl">
                 {collection.image && (
                   <Image
-                    src={collection.image.imageUrl}
-                    alt={collection.image.description}
+                    src={collection.image}
+                    alt={collection.name}
                     fill
                     className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
-                    data-ai-hint={collection.image.imageHint}
                   />
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />

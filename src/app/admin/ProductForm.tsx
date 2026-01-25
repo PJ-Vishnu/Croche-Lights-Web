@@ -89,15 +89,13 @@ export function ProductForm({ product }: ProductFormProps) {
                 const dataToUpdate = { ...data, image: imageUrl };
                 await updateDoc(productRef, dataToUpdate);
                 toast({ title: `Product updated`, description: `${data.name} has been saved.` });
-                setIsSubmitting(false);
                 router.push('/admin/products');
                 router.refresh();
             } else {
                 // Creating new product
                 if (!imageFile) {
                     toast({ variant: 'destructive', title: 'Image Required', description: 'Please upload an image for the new product.' });
-                    setIsSubmitting(false); // Exit early
-                    return;
+                    return; // Exit early
                 }
                 const newProductRef = doc(collection(db, 'products'));
                 const documentId = newProductRef.id;
@@ -106,28 +104,29 @@ export function ProductForm({ product }: ProductFormProps) {
                 const dataToCreate = { ...data, image: imageUrl, views: 0 };
                 await setDoc(newProductRef, dataToCreate);
                 toast({ title: `Product created`, description: `${data.name} has been saved.` });
-                setIsSubmitting(false);
                 router.push('/admin/products');
                 router.refresh();
             }
         } catch (error) {
-            setIsSubmitting(false);
-            const path = isEditing ? `products/${product.id}` : 'products';
-            const operation = isEditing ? 'update' : 'create';
-            // Distinguish between storage and firestore errors
-            if (error instanceof Error && 'code' in error && (error as any).code?.includes('storage')) {
+            console.error("Product submission error:", error);
+            const firebaseError = error as any;
+            if (firebaseError.code?.includes('storage')) {
                 toast({
                     variant: 'destructive',
-                    title: 'Image Upload Error',
-                    description: 'Could not upload image. Check storage permissions.'
+                    title: 'Image Upload Failed',
+                    description: 'Please ensure Firebase Storage is enabled and its security rules are correctly configured.'
                 });
             } else {
+                 const path = isEditing ? `products/${product.id}` : 'products';
+                 const operation = isEditing ? 'update' : 'create';
                  errorEmitter.emit('permission-error', new FirestorePermissionError({
                     path,
                     operation: operation as 'update' | 'create',
                     requestResourceData: data
                 }, error as Error));
             }
+        } finally {
+            setIsSubmitting(false);
         }
     }
 

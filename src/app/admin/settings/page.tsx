@@ -5,24 +5,27 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { useSettings, useFirestore } from "@/firebase";
-import { useState } from "react";
+import { useSettings, useFirestore, useAuth, useUser } from "@/firebase";
+import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { doc, setDoc } from "firebase/firestore";
+import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
 
 export default function AdminSettingsPage() {
     const { toast } = useToast();
     const { settings, loading } = useSettings();
     const db = useFirestore();
+    const auth = useAuth();
+    const { user } = useUser();
     const [isContactSubmitting, setIsContactSubmitting] = useState(false);
     const [isCredentialsSubmitting, setIsCredentialsSubmitting] = useState(false);
     const [whatsappNumber, setWhatsappNumber] = useState(settings?.whatsappNumber || '');
 
-    useState(() => {
+    useEffect(() => {
         if (settings) {
             setWhatsappNumber(settings.whatsappNumber);
         }
-    });
+    }, [settings]);
 
     const handleContactSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -46,36 +49,47 @@ export default function AdminSettingsPage() {
         }
     }
 
-    const handleCredentialsSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    const handleCredentialsSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setIsCredentialsSubmitting(true);
         const formData = new FormData(event.currentTarget);
-        const currentPassword = formData.get('current-password');
-        const newPassword = formData.get('new-password');
-        const confirmPassword = formData.get('confirm-password');
+        const currentPassword = formData.get('current-password') as string;
+        const newPassword = formData.get('new-password') as string;
+        const confirmPassword = formData.get('confirm-password') as string;
+
+        if (!user) {
+             toast({ variant: "destructive", title: "Error", description: "You must be logged in." });
+             setIsCredentialsSubmitting(false);
+             return;
+        }
 
         if (newPassword !== confirmPassword) {
-            toast({
-                variant: "destructive",
-                title: "Error",
-                description: "New passwords do not match.",
-            });
+            toast({ variant: "destructive", title: "Error", description: "New passwords do not match." });
             setIsCredentialsSubmitting(false);
             return;
         }
 
-        // This is where you would call your auth provider to update the password
-        console.log("Updating credentials...", { currentPassword, newPassword });
-        
-        // Simulating an API call
-        setTimeout(() => {
-            toast({
-                title: "Credentials Updated",
-                description: "Your password has been changed successfully.",
+        try {
+            if (user.email) {
+                const credential = EmailAuthProvider.credential(user.email, currentPassword);
+                await reauthenticateWithCredential(user, credential);
+                await updatePassword(user, newPassword);
+                toast({
+                    title: "Credentials Updated",
+                    description: "Your password has been changed successfully.",
+                });
+                 (event.target as HTMLFormElement).reset();
+            }
+        } catch (error: any) {
+            console.error("Error updating password:", error);
+             toast({
+                variant: "destructive",
+                title: "Error updating password",
+                description: error.message || "Please check your current password and try again.",
             });
-            (event.target as HTMLFormElement).reset();
+        } finally {
             setIsCredentialsSubmitting(false);
-        }, 1000);
+        }
     }
 
     return (

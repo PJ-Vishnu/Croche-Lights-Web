@@ -8,6 +8,7 @@ import { Logo } from '../Logo';
 import { Input } from '../ui/input';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useUser } from '@/firebase';
 
 const navLinks = [
   { name: 'Shop All', href: '/products' },
@@ -19,6 +20,7 @@ const navLinks = [
 export function Header() {
     const [searchOpen, setSearchOpen] = useState(false);
     const router = useRouter();
+    const { user } = useUser();
   
     const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -91,9 +93,11 @@ export function Header() {
                 <ShoppingCart className="h-5 w-5" />
                 <span className="sr-only">Shopping Cart</span>
             </Button>
-             <Button variant="ghost" size="icon">
-                <User className="h-5 w-5" />
-                <span className="sr-only">Account</span>
+             <Button variant="ghost" size="icon" asChild>
+                <Link href={user ? "/admin" : "/admin/login"}>
+                    <User className="h-5 w-5" />
+                    <span className="sr-only">Account</span>
+                </Link>
             </Button>
         </div>
       </div>

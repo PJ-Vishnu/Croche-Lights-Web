@@ -6,7 +6,7 @@ import * as z from "zod"
 import { useState } from "react"
 import Image from "next/image"
 import { addDoc, collection, doc, updateDoc, setDoc } from "firebase/firestore"
-import { useFirestore, useStorage } from "@/firebase"
+import { useCollection, useFirestore, useStorage } from "@/firebase"
 import { uploadFile, deleteFileByUrl } from "@/firebase/storage"
 
 import { Button } from "@/components/ui/button"
@@ -22,18 +22,19 @@ import {
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Checkbox } from "@/components/ui/checkbox"
-import type { Product } from "@/lib/types"
+import type { Product, Category } from "@/lib/types"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { Loader2 } from "lucide-react"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 const productFormSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
   slug: z.string().min(2, { message: "Slug must be at least 2 characters." }),
   description: z.string().min(10, { message: "Description must be at least 10 characters." }),
   price: z.coerce.number().min(0, { message: "Price must be a positive number." }),
-  category: z.string().min(2, { message: "Category is required." }),
+  category: z.string().min(1, { message: "Category is required." }),
   image: z.any(),
   featured: z.boolean().default(false),
 })
@@ -52,10 +53,11 @@ export function ProductForm({ product }: ProductFormProps) {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [imagePreview, setImagePreview] = useState<string | null>(product?.image || null);
     const [imageFile, setImageFile] = useState<File | null>(null);
+    const { data: categories, loading: categoriesLoading } = useCollection<Category>('categories');
 
     const form = useForm<ProductFormValues>({
         resolver: zodResolver(productFormSchema),
-        defaultValues: product ? { ...product, image: undefined } : { featured: false, price: 0, image: undefined },
+        defaultValues: product ? { ...product, image: undefined } : { featured: false, price: 0, image: undefined, category: '' },
     })
 
     async function onSubmit(data: ProductFormValues) {
@@ -195,9 +197,18 @@ export function ProductForm({ product }: ProductFormProps) {
                         render={({ field }) => (
                         <FormItem>
                             <FormLabel>Category</FormLabel>
-                            <FormControl>
-                            <Input placeholder="toys" {...field} disabled={isSubmitting}/>
-                            </FormControl>
+                             <Select onValueChange={field.onChange} defaultValue={field.value} disabled={categoriesLoading || isSubmitting}>
+                                <FormControl>
+                                <SelectTrigger>
+                                    <SelectValue placeholder="Select a category" />
+                                </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                    {categories?.map((cat) => (
+                                        <SelectItem key={cat.id} value={cat.slug}>{cat.name}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
                             <FormMessage />
                         </FormItem>
                         )}

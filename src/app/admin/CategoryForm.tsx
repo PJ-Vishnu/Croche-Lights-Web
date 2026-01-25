@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import * as z from "zod"
 import { useState } from "react"
-import { addDoc, collection, doc, updateDoc, setDoc } from "firebase/firestore"
+import { collection, doc, updateDoc, setDoc } from "firebase/firestore"
 import Image from "next/image"
 
 import { Button } from "@/components/ui/button"
@@ -76,7 +76,7 @@ export function CategoryForm({ category }: CategoryFormProps) {
                     imageUrl = await uploadFile(storage, imageFile, imagePath);
                 }
                 const categoryRef = doc(db, 'categories', category.id);
-                const dataToUpdate = { ...data, featuredImage: imageUrl };
+                const dataToUpdate = { ...data, featuredImage: imageUrl || null };
                 await updateDoc(categoryRef, dataToUpdate);
                 toast({ title: `Category updated`, description: `${data.name} has been saved.` });
                 router.push('/admin/categories');

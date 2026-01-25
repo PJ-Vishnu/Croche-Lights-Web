@@ -57,7 +57,15 @@ export function ProductForm({ product }: ProductFormProps) {
 
     const form = useForm<ProductFormValues>({
         resolver: zodResolver(productFormSchema),
-        defaultValues: product ? { ...product, image: undefined } : { featured: false, price: 0, image: undefined, category: '' },
+        defaultValues: product ? { ...product, image: undefined } : { 
+            name: '',
+            slug: '',
+            description: '',
+            price: 0,
+            category: '',
+            image: undefined,
+            featured: false 
+        },
     })
 
     async function onSubmit(data: ProductFormValues) {

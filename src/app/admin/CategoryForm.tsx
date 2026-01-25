@@ -41,13 +41,12 @@ export function CategoryForm({ category }: CategoryFormProps) {
     const db = useFirestore();
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const defaultValues: Partial<CategoryFormValues> = category ? {
-        ...category,
-    } : {};
-    
     const form = useForm<CategoryFormValues>({
         resolver: zodResolver(categoryFormSchema),
-        defaultValues,
+        defaultValues: category ?? {
+            name: '',
+            slug: '',
+        },
     })
 
     async function onSubmit(data: CategoryFormValues) {

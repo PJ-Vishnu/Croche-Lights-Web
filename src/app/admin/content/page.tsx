@@ -63,9 +63,13 @@ function ContentForm<T>({
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setIsSubmitting(true)
+    
+    const formElement = event.currentTarget
+    const formEntries = new FormData(formElement)
+    const dataToSave = Object.fromEntries(formEntries.entries())
 
     const contentRef = doc(db, docPath)
-    setDoc(contentRef, formData, { merge: true })
+    setDoc(contentRef, dataToSave, { merge: true })
       .then(() => {
         toast({
           title: `${formTitle} Content Saved`,
@@ -79,7 +83,7 @@ function ContentForm<T>({
             {
               path: contentRef.path,
               operation: 'update',
-              requestResourceData: formData,
+              requestResourceData: dataToSave,
             },
             error
           )

@@ -1,0 +1,67 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "An item available for sale.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the product." },
+        "slug": { "type": "string", "description": "URL-friendly identifier for the product." },
+        "description": { "type": "string", "description": "A detailed description of the product." },
+        "price": { "type": "number", "description": "The price of the product." },
+        "category": { "type": "string", "description": "The category slug the product belongs to." },
+        "image": { "type": "string", "format": "uri", "description": "The URL of the product image." },
+        "featured": { "type": "boolean", "description": "Whether the product is featured on the homepage." },
+        "views": { "type": "number", "description": "Number of times the product has been viewed." }
+      },
+      "required": ["name", "slug", "description", "price", "category", "image"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "A category for products.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "The name of the category." },
+        "slug": { "type": "string", "description": "URL-friendly identifier for the category." }
+      },
+      "required": ["name", "slug"]
+    },
+    "Setting": {
+        "title": "Setting",
+        "description": "Application settings.",
+        "type": "object",
+        "properties": {
+            "whatsappNumber": { "type": "string", "description": "The WhatsApp number for contact." }
+        }
+    },
+    "User": {
+      "title": "User",
+      "description": "An administrator user.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email", "description": "The user's email address." }
+      }
+    }
+  },
+  "auth": {
+    "providers": ["password"]
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Collection of products."
+    },
+    "/categories/{categoryId}": {
+      "schema": { "$ref": "#/entities/Category" },
+      "description": "Collection of product categories."
+    },
+    "/settings/contact": {
+      "schema": { "$ref": "#/entities/Setting" },
+      "description": "Contact settings for the application."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Users of the application."
+    }
+  }
+}

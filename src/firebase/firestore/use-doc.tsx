@@ -35,7 +35,7 @@ export function useDoc<T extends DocumentData>(docPath: string) {
          const permissionError = new FirestorePermissionError({
             path: docRef.path,
             operation: 'get',
-        });
+        }, err);
         errorEmitter.emit('permission-error', permissionError);
       }
     );

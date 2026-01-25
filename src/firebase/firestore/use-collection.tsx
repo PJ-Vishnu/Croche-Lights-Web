@@ -42,7 +42,7 @@ export function useCollection<T extends DocumentData>(queryOrPath: string | Quer
         const permissionError = new FirestorePermissionError({
             path: path,
             operation: 'list',
-        });
+        }, err);
         errorEmitter.emit('permission-error', permissionError);
       }
     );

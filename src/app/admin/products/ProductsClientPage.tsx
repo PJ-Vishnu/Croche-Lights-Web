@@ -82,7 +82,7 @@ export function ProductsClientPage({ products }: ProductsClientPageProps) {
                 errorEmitter.emit('permission-error', new FirestorePermissionError({
                     path: productRef.path,
                     operation: 'delete',
-                }));
+                }, error));
             })
             .finally(() => {
                 setIsDeleting(false);

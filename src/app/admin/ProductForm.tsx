@@ -96,7 +96,7 @@ export function ProductForm({ product }: ProductFormProps) {
                             path: productRef.path,
                             operation: 'update',
                             requestResourceData: dataToUpdate,
-                        }));
+                        }, error));
                     })
                     .finally(() => setIsSubmitting(false));
 
@@ -128,7 +128,7 @@ export function ProductForm({ product }: ProductFormProps) {
                             path: newProductRef.path,
                             operation: 'create',
                             requestResourceData: dataToCreate,
-                        }));
+                        }, error));
                     })
                     .finally(() => setIsSubmitting(false));
             }

@@ -70,7 +70,7 @@ export function CategoryForm({ category }: CategoryFormProps) {
                         path: categoryRef.path,
                         operation: 'update',
                         requestResourceData: data,
-                    }));
+                    }, error));
                 })
                 .finally(() => {
                     setIsSubmitting(false);
@@ -92,7 +92,7 @@ export function CategoryForm({ category }: CategoryFormProps) {
                         path: categoriesCol.path,
                         operation: 'create',
                         requestResourceData: data,
-                    }));
+                    }, error));
                 })
                 .finally(() => {
                     setIsSubmitting(false);

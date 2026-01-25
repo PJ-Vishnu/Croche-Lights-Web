@@ -67,7 +67,7 @@ export function CategoriesClientPage({ categories }: CategoriesClientPageProps) 
                 errorEmitter.emit('permission-error', new FirestorePermissionError({
                     path: categoryRef.path,
                     operation: 'delete',
-                }));
+                }, error));
             })
             .finally(() => {
                 setIsDeleting(false);

@@ -33,7 +33,7 @@ export function useDocBySlug<T extends DocumentData>(collectionPath: string, slu
       const permissionError = new FirestorePermissionError({
           path: `${collectionPath} where slug == ${slug}`,
           operation: 'list', // A query is a list operation
-      });
+      }, err);
       errorEmitter.emit('permission-error', permissionError);
     });
 

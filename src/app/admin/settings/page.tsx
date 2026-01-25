@@ -46,7 +46,7 @@ export default function AdminSettingsPage() {
                     path: settingsRef.path,
                     operation: 'update',
                     requestResourceData: { whatsappNumber }
-                }));
+                }, error));
             })
             .finally(() => {
                 setIsContactSubmitting(false);

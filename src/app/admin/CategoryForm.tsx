@@ -101,7 +101,7 @@ export function CategoryForm({ category }: CategoryFormProps) {
                  toast({
                     variant: 'destructive',
                     title: 'Image Upload Failed',
-                    description: 'Please ensure Firebase Storage is enabled and its security rules are correctly configured.'
+                    description: 'Please check your Firebase Storage security rules. You may need to add permissions for the `categories` path.'
                 });
             } else {
                  errorEmitter.emit('permission-error', new FirestorePermissionError({

@@ -17,6 +17,6 @@ export function FirebaseClientProvider({ children }: { children: ReactNode }) {
         </div>
     );
   }
-  const firebase = initializeFirebase();
+  const firebase = React.useMemo(() => initializeFirebase(), []);
   return <FirebaseProvider value={firebase}>{children}</FirebaseProvider>;
 }

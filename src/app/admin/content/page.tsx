@@ -1,5 +1,6 @@
 'use client'
 
+import React, { useState, useEffect } from 'react'
 import {
   Card,
   CardContent,
@@ -15,7 +16,6 @@ import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
 import { useDoc, useFirestore } from '@/firebase'
-import { useState, useEffect } from 'react'
 import { Loader2 } from 'lucide-react'
 import { doc, setDoc } from 'firebase/firestore'
 import { errorEmitter } from '@/firebase/error-emitter'

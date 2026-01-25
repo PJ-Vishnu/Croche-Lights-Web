@@ -35,6 +35,8 @@ import { doc, deleteDoc } from 'firebase/firestore';
 import { deleteFileByUrl } from '@/firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 
 type ProductsClientPageProps = {
@@ -55,37 +57,38 @@ export function ProductsClientPage({ products }: ProductsClientPageProps) {
         currency: 'USD',
       }).format(price);
 
-    const handleDelete = async () => {
+    const handleDelete = () => {
         if (!productToDelete) return;
         
         setIsDeleting(true);
-        try {
-            // Delete Firestore document
-            const productRef = doc(db, 'products', productToDelete.id);
-            await deleteDoc(productRef);
+        const productRef = doc(db, 'products', productToDelete.id);
 
-            // Delete image from Storage
-            if (productToDelete.image) {
-                await deleteFileByUrl(storage, productToDelete.image);
-            }
-
-            toast({
-                title: 'Product Deleted',
-                description: `The product "${productToDelete.name}" has been deleted.`,
+        deleteDoc(productRef)
+            .then(() => {
+                if (productToDelete.image) {
+                    return deleteFileByUrl(storage, productToDelete.image);
+                }
+            })
+            .then(() => {
+                toast({
+                    title: 'Product Deleted',
+                    description: `The product "${productToDelete.name}" has been deleted.`,
+                });
+                router.refresh();
+            })
+            .catch(error => {
+                // This could be a Firestore error or a Storage error.
+                // We'll report it as a Firestore error for now to aid debugging rules.
+                errorEmitter.emit('permission-error', new FirestorePermissionError({
+                    path: productRef.path,
+                    operation: 'delete',
+                }));
+            })
+            .finally(() => {
+                setIsDeleting(false);
+                setShowDeleteDialog(false);
+                setProductToDelete(null);
             });
-            router.refresh();
-        } catch (error) {
-            console.error("Error deleting product:", error);
-            toast({
-                variant: 'destructive',
-                title: 'Error',
-                description: 'There was a problem deleting the product.',
-            });
-        } finally {
-            setIsDeleting(false);
-            setShowDeleteDialog(false);
-            setProductToDelete(null);
-        }
     }
 
     return (

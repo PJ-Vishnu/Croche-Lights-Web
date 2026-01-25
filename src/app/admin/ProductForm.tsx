@@ -8,6 +8,8 @@ import Image from "next/image"
 import { addDoc, collection, doc, updateDoc, setDoc } from "firebase/firestore"
 import { useCollection, useFirestore, useStorage } from "@/firebase"
 import { uploadFile, deleteFileByUrl } from "@/firebase/storage"
+import { errorEmitter } from "@/firebase/error-emitter"
+import { FirestorePermissionError } from "@/firebase/errors"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -72,34 +74,34 @@ export function ProductForm({ product }: ProductFormProps) {
         setIsSubmitting(true);
         try {
             let imageUrl = product?.image || '';
-            let documentId = product?.id;
 
             if (product) { // Editing existing product
                 if (imageFile) {
-                    // Delete old image if it exists
                     if (product.image) {
-                        try {
-                            await deleteFileByUrl(storage, product.image);
-                        } catch (error) {
-                            console.warn("Could not delete old image, maybe it doesn't exist?", error);
-                        }
+                       await deleteFileByUrl(storage, product.image).catch(e => console.warn("Could not delete old image", e));
                     }
-                    // Upload new image
                     const imagePath = `products/${product.id}/${imageFile.name}`;
                     imageUrl = await uploadFile(storage, imageFile, imagePath);
                 }
                 const productRef = doc(db, 'products', product.id);
-                await updateDoc(productRef, { ...data, image: imageUrl });
+                const dataToUpdate = { ...data, image: imageUrl };
+                updateDoc(productRef, dataToUpdate)
+                    .then(() => {
+                        toast({ title: `Product updated`, description: `${data.name} has been saved.` });
+                        router.push('/admin/products');
+                        router.refresh();
+                    })
+                    .catch(error => {
+                        errorEmitter.emit('permission-error', new FirestorePermissionError({
+                            path: productRef.path,
+                            operation: 'update',
+                            requestResourceData: dataToUpdate,
+                        }));
+                    })
+                    .finally(() => setIsSubmitting(false));
 
             } else { // Creating new product
-                // Create a new doc ref to get an ID
-                const newProductRef = doc(collection(db, 'products'));
-                documentId = newProductRef.id;
-
-                if (imageFile) {
-                    const imagePath = `products/${documentId}/${imageFile.name}`;
-                    imageUrl = await uploadFile(storage, imageFile, imagePath);
-                } else {
+                if (!imageFile) {
                     toast({
                         variant: 'destructive',
                         title: 'Image Required',
@@ -108,25 +110,35 @@ export function ProductForm({ product }: ProductFormProps) {
                     setIsSubmitting(false);
                     return;
                 }
-                await setDoc(newProductRef, { ...data, image: imageUrl, views: 0 });
+                const newProductRef = doc(collection(db, 'products'));
+                const documentId = newProductRef.id;
+                
+                const imagePath = `products/${documentId}/${imageFile.name}`;
+                imageUrl = await uploadFile(storage, imageFile, imagePath);
+                
+                const dataToCreate = { ...data, image: imageUrl, views: 0 };
+                setDoc(newProductRef, dataToCreate)
+                    .then(() => {
+                         toast({ title: `Product created`, description: `${data.name} has been saved.` });
+                         router.push('/admin/products');
+                         router.refresh();
+                    })
+                    .catch(error => {
+                        errorEmitter.emit('permission-error', new FirestorePermissionError({
+                            path: newProductRef.path,
+                            operation: 'create',
+                            requestResourceData: dataToCreate,
+                        }));
+                    })
+                    .finally(() => setIsSubmitting(false));
             }
 
-            toast({
-                title: `Product ${product ? 'updated' : 'created'}`,
-                description: `${data.name} has been saved.`,
-            });
-            
-            router.push('/admin/products');
-            router.refresh();
-
         } catch (error) {
-            console.error("Error saving product:", error);
             toast({
                 variant: 'destructive',
                 title: 'Error',
                 description: 'There was a problem saving the product.',
             });
-        } finally {
             setIsSubmitting(false);
         }
     }

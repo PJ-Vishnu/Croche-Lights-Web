@@ -33,6 +33,8 @@ import { useFirestore } from '@/firebase';
 import { doc, deleteDoc } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
+import { errorEmitter } from '@/firebase/error-emitter';
+import { FirestorePermissionError } from '@/firebase/errors';
 
 
 type CategoriesClientPageProps = {
@@ -47,31 +49,31 @@ export function CategoriesClientPage({ categories }: CategoriesClientPageProps) 
     const { toast } = useToast();
     const router = useRouter();
 
-    const handleDelete = async () => {
+    const handleDelete = () => {
         if (!categoryToDelete) return;
 
         setIsDeleting(true);
-        try {
-            const categoryRef = doc(db, 'categories', categoryToDelete.id);
-            await deleteDoc(categoryRef);
-            
-            toast({
-                title: 'Category Deleted',
-                description: `The category "${categoryToDelete.name}" has been deleted.`,
-            });
-            router.refresh(); // Re-fetch data
-        } catch (error) {
-            console.error("Error deleting category: ", error);
-            toast({
-                variant: 'destructive',
-                title: 'Error',
-                description: 'There was a problem deleting the category.',
+        const categoryRef = doc(db, 'categories', categoryToDelete.id);
+        
+        deleteDoc(categoryRef)
+            .then(() => {
+                toast({
+                    title: 'Category Deleted',
+                    description: `The category "${categoryToDelete.name}" has been deleted.`,
+                });
+                router.refresh(); // Re-fetch data
             })
-        } finally {
-            setIsDeleting(false);
-            setShowDeleteDialog(false);
-            setCategoryToDelete(null);
-        }
+            .catch(error => {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({
+                    path: categoryRef.path,
+                    operation: 'delete',
+                }));
+            })
+            .finally(() => {
+                setIsDeleting(false);
+                setShowDeleteDialog(false);
+                setCategoryToDelete(null);
+            });
     }
 
     return (

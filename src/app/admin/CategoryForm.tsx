@@ -23,6 +23,8 @@ import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 import { useFirestore } from "@/firebase"
 import { Loader2 } from "lucide-react"
+import { errorEmitter } from "@/firebase/error-emitter"
+import { FirestorePermissionError } from "@/firebase/errors"
 
 const categoryFormSchema = z.object({
   name: z.string().min(2, { message: "Name must be at least 2 characters." }),
@@ -49,36 +51,52 @@ export function CategoryForm({ category }: CategoryFormProps) {
         },
     })
 
-    async function onSubmit(data: CategoryFormValues) {
+    function onSubmit(data: CategoryFormValues) {
         setIsSubmitting(true);
-        try {
-            if (category) {
-                // Update existing category
-                const categoryRef = doc(db, 'categories', category.id);
-                await updateDoc(categoryRef, data);
-                toast({
-                    title: `Category updated`,
-                    description: `${data.name} has been saved.`,
+        
+        if (category) {
+            const categoryRef = doc(db, 'categories', category.id);
+            updateDoc(categoryRef, data)
+                .then(() => {
+                    toast({
+                        title: `Category updated`,
+                        description: `${data.name} has been saved.`,
+                    });
+                    router.push('/admin/categories');
+                    router.refresh();
+                })
+                .catch((error) => {
+                    errorEmitter.emit('permission-error', new FirestorePermissionError({
+                        path: categoryRef.path,
+                        operation: 'update',
+                        requestResourceData: data,
+                    }));
+                })
+                .finally(() => {
+                    setIsSubmitting(false);
                 });
-            } else {
-                // Create new category
-                await addDoc(collection(db, 'categories'), data);
-                toast({
-                    title: `Category created`,
-                    description: `${data.name} has been saved.`,
+
+        } else {
+            const categoriesCol = collection(db, 'categories');
+            addDoc(categoriesCol, data)
+                .then(() => {
+                    toast({
+                        title: `Category created`,
+                        description: `${data.name} has been saved.`,
+                    });
+                    router.push('/admin/categories');
+                    router.refresh(); // revalidate cache
+                })
+                .catch((error) => {
+                    errorEmitter.emit('permission-error', new FirestorePermissionError({
+                        path: categoriesCol.path,
+                        operation: 'create',
+                        requestResourceData: data,
+                    }));
+                })
+                .finally(() => {
+                    setIsSubmitting(false);
                 });
-            }
-            router.push('/admin/categories');
-            router.refresh(); // revalidate cache
-        } catch (error) {
-            console.error("Error saving category:", error);
-            toast({
-                variant: 'destructive',
-                title: 'Error',
-                description: 'There was a problem saving the category.',
-            })
-        } finally {
-            setIsSubmitting(false);
         }
     }
 

@@ -10,6 +10,8 @@ import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { doc, setDoc } from "firebase/firestore";
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
+import { errorEmitter } from "@/firebase/error-emitter";
+import { FirestorePermissionError } from "@/firebase/errors";
 
 export default function AdminSettingsPage() {
     const { toast } = useToast();
@@ -27,26 +29,28 @@ export default function AdminSettingsPage() {
         }
     }, [settings]);
 
-    const handleContactSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
+    const handleContactSubmit = (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setIsContactSubmitting(true);
-        try {
-            const settingsRef = doc(db, 'settings', 'contact');
-            await setDoc(settingsRef, { whatsappNumber });
-            toast({
-                title: "Settings Saved",
-                description: "Your WhatsApp number has been updated.",
+
+        const settingsRef = doc(db, 'settings', 'contact');
+        setDoc(settingsRef, { whatsappNumber })
+            .then(() => {
+                toast({
+                    title: "Settings Saved",
+                    description: "Your WhatsApp number has been updated.",
+                });
+            })
+            .catch(error => {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({
+                    path: settingsRef.path,
+                    operation: 'update',
+                    requestResourceData: { whatsappNumber }
+                }));
+            })
+            .finally(() => {
+                setIsContactSubmitting(false);
             });
-        } catch (error) {
-            console.error("Error saving settings:", error);
-            toast({
-                variant: 'destructive',
-                title: "Error",
-                description: "There was a problem saving your settings.",
-            });
-        } finally {
-            setIsContactSubmitting(false);
-        }
     }
 
     const handleCredentialsSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -81,7 +85,6 @@ export default function AdminSettingsPage() {
                  (event.target as HTMLFormElement).reset();
             }
         } catch (error: any) {
-            console.error("Error updating password:", error);
              toast({
                 variant: "destructive",
                 title: "Error updating password",

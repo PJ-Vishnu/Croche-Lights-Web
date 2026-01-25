@@ -74,6 +74,9 @@ function ContentForm<T>({
     }
 
     const contentRef = doc(db, docPath)
+    
+    console.log(`[${formTitle}] Saving data to ${docPath}:`, dataToSave);
+
     setDoc(contentRef, dataToSave, { merge: true })
       .then(() => {
         toast({

@@ -35,6 +35,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
+import { Badge } from '@/components/ui/badge';
 
 
 type CategoriesClientPageProps = {
@@ -49,31 +50,29 @@ export function CategoriesClientPage({ categories }: CategoriesClientPageProps) 
     const { toast } = useToast();
     const router = useRouter();
 
-    const handleDelete = () => {
+    const handleDelete = async () => {
         if (!categoryToDelete) return;
 
         setIsDeleting(true);
         const categoryRef = doc(db, 'categories', categoryToDelete.id);
         
-        deleteDoc(categoryRef)
-            .then(() => {
-                toast({
-                    title: 'Category Deleted',
-                    description: `The category "${categoryToDelete.name}" has been deleted.`,
-                });
-                router.refresh(); // Re-fetch data
-            })
-            .catch(error => {
-                errorEmitter.emit('permission-error', new FirestorePermissionError({
-                    path: categoryRef.path,
-                    operation: 'delete',
-                }, error));
-            })
-            .finally(() => {
-                setIsDeleting(false);
-                setShowDeleteDialog(false);
-                setCategoryToDelete(null);
+        try {
+            await deleteDoc(categoryRef)
+            toast({
+                title: 'Category Deleted',
+                description: `The category "${categoryToDelete.name}" has been deleted.`,
             });
+            router.refresh(); // Re-fetch data
+        } catch (error) {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: categoryRef.path,
+                operation: 'delete',
+            }, error as Error));
+        } finally {
+            setIsDeleting(false);
+            setShowDeleteDialog(false);
+            setCategoryToDelete(null);
+        }
     }
 
     return (
@@ -84,6 +83,7 @@ export function CategoriesClientPage({ categories }: CategoriesClientPageProps) 
                         <TableRow>
                             <TableHead>Name</TableHead>
                             <TableHead>Slug</TableHead>
+                            <TableHead>Featured</TableHead>
                             <TableHead>
                                 <span className="sr-only">Actions</span>
                             </TableHead>
@@ -94,6 +94,13 @@ export function CategoriesClientPage({ categories }: CategoriesClientPageProps) 
                             <TableRow key={category.id}>
                                 <TableCell className="font-medium">{category.name}</TableCell>
                                 <TableCell>{category.slug}</TableCell>
+                                <TableCell>
+                                    {category.featured ? (
+                                        <Badge variant="secondary">Yes</Badge>
+                                    ) : (
+                                        <Badge variant="outline">No</Badge>
+                                    )}
+                                </TableCell>
                                 <TableCell className="text-right">
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>

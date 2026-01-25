@@ -14,6 +14,8 @@ export type Category = {
   id: string;
   slug: string;
   name: string;
+  featured?: boolean;
+  featuredImage?: string;
 };
 
 export type Setting = {

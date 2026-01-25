@@ -8,25 +8,23 @@ import { Animated } from '@/components/Animated';
 import { useCollection } from '@/firebase';
 import { collection, query, where } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
-import { Product } from '@/lib/types';
+import { Product, Category } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { ProductCard } from '@/components/ProductCard';
 
 
 export default function Home() {
   const db = useFirestore();
-  const { data: products, loading } = useCollection<Product>(
+  const { data: featuredProducts, loading: productsLoading } = useCollection<Product>(
     query(collection(db, 'products'), where('featured', '==', true))
   );
+  const { data: featuredCategories, loading: categoriesLoading } = useCollection<Category>(
+    query(collection(db, 'categories'), where('featured', '==', true))
+  );
 
-  const heroImageProduct = products?.find(p => p.slug === 'sage-green-cardigan');
+  const heroImageProduct = featuredProducts?.find(p => p.slug === 'sage-green-cardigan');
   
-  const collections = [
-    { name: 'Home Decor', href: '/products?category=decor', image: products?.find(p => p.category === 'decor')?.image },
-    { name: 'Apparel', href: '/products?category=apparel', image: products?.find(p => p.category === 'apparel')?.image },
-    { name: 'Toys', href: '/products?category=toys', image: products?.find(p => p.category === 'toys')?.image },
-  ];
-
-
   return (
     <div className="container mx-auto px-4">
       <section className="py-12 md:py-16">
@@ -51,7 +49,7 @@ export default function Home() {
             </div>
           </Animated>
           <Animated delay={0.2} className="hidden md:block">
-            {loading && <Skeleton className="rounded-2xl w-full h-[500px]" />}
+            {(productsLoading && !heroImageProduct) && <Skeleton className="rounded-2xl w-full h-[500px]" />}
             {heroImageProduct && (
               <Image
                 src={heroImageProduct.image}
@@ -66,40 +64,76 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="py-20">
-        <Animated scrollTrigger>
-            <div className="flex justify-between items-center mb-12">
-            <h2 className="text-4xl font-bold tracking-tighter">Featured Collections</h2>
-            <Button asChild variant="link" className="text-primary">
-                <Link href="/products">View All <ArrowRight className="ml-2 h-4 w-4" /></Link>
-            </Button>
-            </div>
-        </Animated>
-        <Animated as="div" scrollTrigger stagger={0.1} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
-          {loading && Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="aspect-square w-full rounded-2xl" />
-          ))}
-          {!loading && collections.map((collection) => (
-            <Link href={collection.href} key={collection.name} className="group relative block">
-              <div className="aspect-square w-full relative overflow-hidden rounded-2xl">
-                {collection.image && (
-                  <Image
-                    src={collection.image}
-                    alt={collection.name}
-                    fill
-                    className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
-                  />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-              </div>
-              <div className="absolute bottom-6 left-6">
-                <p className="text-sm uppercase tracking-wider text-white/80">Cozy Spaces</p>
-                <h3 className="text-2xl font-bold text-white mt-1">{collection.name}</h3>
-              </div>
-            </Link>
-          ))}
-        </Animated>
-      </section>
+      {featuredProducts && featuredProducts.length > 0 && (
+        <section className="py-20">
+            <Animated scrollTrigger>
+                <div className="flex justify-between items-center mb-12">
+                    <h2 className="text-4xl font-bold tracking-tighter">Featured Products</h2>
+                    <Button asChild variant="link" className="text-primary">
+                        <Link href="/products">View All <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                    </Button>
+                </div>
+            </Animated>
+            <Animated scrollTrigger>
+                <Carousel opts={{ loop: true, align: 'start' }} className="w-full">
+                    <CarouselContent className="-ml-4">
+                        {featuredProducts.map((product) => (
+                            <CarouselItem key={product.id} className="pl-4 md:basis-1/2 lg:basis-1/3">
+                                <div className="p-1">
+                                    <ProductCard product={product} />
+                                </div>
+                            </CarouselItem>
+                        ))}
+                    </CarouselContent>
+                    <CarouselPrevious className="hidden lg:flex" />
+                    <CarouselNext className="hidden lg:flex" />
+                </Carousel>
+            </Animated>
+        </section>
+      )}
+
+      {featuredCategories && featuredCategories.length > 0 && (
+        <section className="py-20">
+            <Animated scrollTrigger>
+                <div className="flex justify-between items-center mb-12">
+                    <h2 className="text-4xl font-bold tracking-tighter">Featured Collections</h2>
+                    <Button asChild variant="link" className="text-primary">
+                        <Link href="/products">View All <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                    </Button>
+                </div>
+            </Animated>
+            <Animated scrollTrigger>
+                <Carousel opts={{ loop: true, align: 'start' }} className="w-full">
+                     <CarouselContent className="-ml-4">
+                        {featuredCategories.map((category) => (
+                            <CarouselItem key={category.id} className="pl-4 md:basis-1/2 lg:basis-1/3">
+                                <Link href={`/products?category=${category.slug}`} className="group relative block p-1">
+                                <div className="aspect-square w-full relative overflow-hidden rounded-2xl">
+                                    {category.featuredImage && (
+                                    <Image
+                                        src={category.featuredImage}
+                                        alt={category.name}
+                                        fill
+                                        className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"
+                                    />
+                                    )}
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                                </div>
+                                <div className="absolute bottom-6 left-6">
+                                    <p className="text-sm uppercase tracking-wider text-white/80">Cozy Spaces</p>
+                                    <h3 className="text-2xl font-bold text-white mt-1">{category.name}</h3>
+                                </div>
+                                </Link>
+                            </CarouselItem>
+                        ))}
+                    </CarouselContent>
+                    <CarouselPrevious className="hidden lg:flex" />
+                    <CarouselNext className="hidden lg:flex" />
+                </Carousel>
+            </Animated>
+        </section>
+      )}
+
 
       <section className="py-20 md:py-32">
         <Animated as="div" className="bg-card p-12 rounded-2xl" scrollTrigger>

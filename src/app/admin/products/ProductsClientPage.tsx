@@ -57,38 +57,34 @@ export function ProductsClientPage({ products }: ProductsClientPageProps) {
         currency: 'USD',
       }).format(price);
 
-    const handleDelete = () => {
+    const handleDelete = async () => {
         if (!productToDelete) return;
         
         setIsDeleting(true);
         const productRef = doc(db, 'products', productToDelete.id);
 
-        deleteDoc(productRef)
-            .then(() => {
-                if (productToDelete.image) {
-                    return deleteFileByUrl(storage, productToDelete.image);
-                }
-            })
-            .then(() => {
-                toast({
-                    title: 'Product Deleted',
-                    description: `The product "${productToDelete.name}" has been deleted.`,
-                });
-                router.refresh();
-            })
-            .catch(error => {
-                // This could be a Firestore error or a Storage error.
-                // We'll report it as a Firestore error for now to aid debugging rules.
-                errorEmitter.emit('permission-error', new FirestorePermissionError({
-                    path: productRef.path,
-                    operation: 'delete',
-                }, error));
-            })
-            .finally(() => {
-                setIsDeleting(false);
-                setShowDeleteDialog(false);
-                setProductToDelete(null);
+        try {
+            await deleteDoc(productRef);
+            if (productToDelete.image) {
+                await deleteFileByUrl(storage, productToDelete.image);
+            }
+            toast({
+                title: 'Product Deleted',
+                description: `The product "${productToDelete.name}" has been deleted.`,
             });
+            router.refresh();
+        } catch(error) {
+            // This could be a Firestore error or a Storage error.
+            // We'll report it as a Firestore error for now to aid debugging rules.
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: productRef.path,
+                operation: 'delete',
+            }, error as Error));
+        } finally {
+            setIsDeleting(false);
+            setShowDeleteDialog(false);
+            setProductToDelete(null);
+        }
     }
 
     return (
@@ -100,6 +96,7 @@ export function ProductsClientPage({ products }: ProductsClientPageProps) {
                             <TableHead>Name</TableHead>
                             <TableHead>Category</TableHead>
                             <TableHead>Price</TableHead>
+                            <TableHead>Featured</TableHead>
                             <TableHead>
                                 <span className="sr-only">Actions</span>
                             </TableHead>
@@ -111,6 +108,13 @@ export function ProductsClientPage({ products }: ProductsClientPageProps) {
                                 <TableCell className="font-medium">{product.name}</TableCell>
                                 <TableCell><Badge variant="secondary" className="capitalize">{product.category}</Badge></TableCell>
                                 <TableCell>{formatPrice(product.price)}</TableCell>
+                                <TableCell>
+                                    {product.featured ? (
+                                        <Badge variant="secondary">Yes</Badge>
+                                    ) : (
+                                        <Badge variant="outline">No</Badge>
+                                    )}
+                                </TableCell>
                                 <TableCell className="text-right">
                                     <DropdownMenu>
                                         <DropdownMenuTrigger asChild>

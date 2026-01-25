@@ -6,9 +6,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ProductsPage() {
   const { data: products, loading: productsLoading } = useCollection<Product>('products');
-  const { data: categoriesData, loading: categoriesLoading } = useCollection<Category>('categories');
+  const { data: categories, loading: categoriesLoading } = useCollection<Category>('categories');
 
-  const categories = categoriesData ? [...new Set(categoriesData.map((c) => c.name))] : [];
   
   if (productsLoading || categoriesLoading) {
     return (
@@ -29,5 +28,5 @@ export default function ProductsPage() {
     );
   }
 
-  return <ProductsPageContent products={products || []} categories={categories} />;
+  return <ProductsPageContent products={products || []} categories={categories || []} />;
 }

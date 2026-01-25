@@ -2,16 +2,17 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
-import type { Product } from '@/lib/types';
+import type { Product, Category } from '@/lib/types';
 import { ProductCard } from '@/components/ProductCard';
 import { Animated } from '@/components/Animated';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
 
 type ProductsPageContentProps = {
   products: Product[];
-  categories: string[];
+  categories: Category[];
 };
 
 export function ProductsPageContent({ products, categories }: ProductsPageContentProps) {
@@ -74,6 +75,15 @@ export function ProductsPageContent({ products, categories }: ProductsPageConten
               <h2 className="text-2xl font-bold mb-6">Filter & Sort</h2>
               <div className="space-y-6">
                 <div>
+                  <Label htmlFor="search" className="text-lg font-semibold mb-2 block">Search</Label>
+                  <Input 
+                      id="search" 
+                      placeholder="e.g. Cozy Bear" 
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                  />
+                </div>
+                <div>
                    <Label className="text-lg font-semibold mb-3 block">Category</Label>
                    <RadioGroup value={filterCategory} onValueChange={setFilterCategory} className="space-y-2">
                     <div className="flex items-center space-x-2">
@@ -81,9 +91,9 @@ export function ProductsPageContent({ products, categories }: ProductsPageConten
                         <Label htmlFor="cat-all" className="capitalize">All</Label>
                     </div>
                     {categories.map((category) => (
-                        <div key={category} className="flex items-center space-x-2">
-                            <RadioGroupItem value={category} id={`cat-${category}`} />
-                            <Label htmlFor={`cat-${category}`} className="capitalize">{category}</Label>
+                        <div key={category.id} className="flex items-center space-x-2">
+                            <RadioGroupItem value={category.slug} id={`cat-${category.slug}`} />
+                            <Label htmlFor={`cat-${category.slug}`} className="capitalize">{category.name}</Label>
                         </div>
                     ))}
                    </RadioGroup>

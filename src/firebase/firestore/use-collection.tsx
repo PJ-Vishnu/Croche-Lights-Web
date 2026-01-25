@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import {
   collection,
   onSnapshot,
@@ -12,22 +12,24 @@ import { useFirestore } from '../provider';
 import { errorEmitter } from '../error-emitter';
 import { FirestorePermissionError } from '../errors';
 
-export function useCollection<T extends DocumentData>(queryOrPath: string | Query) {
+export function useCollection<T extends DocumentData>(queryOrPath: string | Query | null) {
   const db = useFirestore();
   const [data, setData] = useState<T[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<FirestoreError | null>(null);
 
-  const queryRef = useMemo(() => {
-    if (typeof queryOrPath === 'string') {
-      return collection(db, queryOrPath);
-    }
-    return queryOrPath;
-  }, [db, queryOrPath]);
-
   useEffect(() => {
+    if (!queryOrPath) {
+      setData(null);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    const query = typeof queryOrPath === 'string' ? collection(db, queryOrPath) : queryOrPath;
+
     const unsubscribe = onSnapshot(
-      queryRef,
+      query,
       (snapshot) => {
         const docs = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as T));
         setData(docs);
@@ -36,7 +38,7 @@ export function useCollection<T extends DocumentData>(queryOrPath: string | Quer
       (err) => {
         setError(err);
         setLoading(false);
-        const ref = queryRef as CollectionReference | Query;
+        const ref = query as CollectionReference | Query;
         const path = 'path' in ref ? ref.path : 'converter' in ref ? 'Query' : 'unknown';
 
         const permissionError = new FirestorePermissionError({
@@ -48,7 +50,7 @@ export function useCollection<T extends DocumentData>(queryOrPath: string | Quer
     );
 
     return () => unsubscribe();
-  }, [queryRef]);
+  }, [db, queryOrPath]); // This depends directly on the query object passed in.
 
   return { data, loading, error };
 }

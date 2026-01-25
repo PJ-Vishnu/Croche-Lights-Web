@@ -21,12 +21,15 @@ import { useCollection, useFirestore } from '@/firebase';
 import type { Product } from '@/lib/types';
 import { collection, query, orderBy, limit } from 'firebase/firestore';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useMemo } from 'react';
 
 export default function AdminPage() {
   const db = useFirestore();
-  const { data: mostViewedProducts, loading } = useCollection<Product>(
-    query(collection(db, 'products'), orderBy('views', 'desc'), limit(5))
+  const mostViewedQuery = useMemo(
+    () => query(collection(db, 'products'), orderBy('views', 'desc'), limit(5)),
+    [db]
   );
+  const { data: mostViewedProducts, loading } = useCollection<Product>(mostViewedQuery);
 
   return (
     <div>

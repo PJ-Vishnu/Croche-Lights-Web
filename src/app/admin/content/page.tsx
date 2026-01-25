@@ -64,9 +64,14 @@ function ContentForm<T>({
     event.preventDefault()
     setIsSubmitting(true)
     
-    const formElement = event.currentTarget
-    const formEntries = new FormData(formElement)
-    const dataToSave = Object.fromEntries(formEntries.entries())
+    // Use the component's state as the source of truth
+    const dataToSave: Partial<T> = { ...formData };
+    
+    // The `id` field is added by our `useDoc` hook for client-side use.
+    // We should not write it back to the Firestore document itself.
+    if ('id' in dataToSave) {
+        delete (dataToSave as any).id;
+    }
 
     const contentRef = doc(db, docPath)
     setDoc(contentRef, dataToSave, { merge: true })

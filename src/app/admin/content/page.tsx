@@ -56,7 +56,8 @@ function ContentForm<T>({
   const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value })
+    const { name, value } = e.target;
+    setFormData(prevData => ({ ...prevData, [name]: value }));
   }
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {

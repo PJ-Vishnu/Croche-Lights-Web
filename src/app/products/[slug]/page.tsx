@@ -1,5 +1,5 @@
 'use client';
-import { notFound } from 'next/navigation';
+import { notFound, useParams } from 'next/navigation';
 import Image from 'next/image';
 import { useDocBySlug } from '@/firebase';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
@@ -8,14 +8,10 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Product } from '@/lib/types';
 
-type ProductDetailPageProps = {
-  params: {
-    slug: string;
-  };
-};
-
-export default function ProductDetailPage({ params }: ProductDetailPageProps) {
-  const { data: product, loading } = useDocBySlug<Product>('products', params.slug);
+export default function ProductDetailPage() {
+  const params = useParams();
+  const slug = typeof params.slug === 'string' ? params.slug : '';
+  const { data: product, loading } = useDocBySlug<Product>('products', slug);
 
   if (loading) {
     return (

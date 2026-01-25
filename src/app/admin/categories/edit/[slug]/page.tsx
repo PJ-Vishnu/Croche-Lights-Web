@@ -1,18 +1,14 @@
 'use client';
 import { useDocBySlug } from "@/firebase";
-import { notFound } from "next/navigation";
+import { notFound, useParams } from "next/navigation";
 import { CategoryForm } from "../../../CategoryForm";
 import type { Category } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
-
-type EditCategoryPageProps = {
-    params: {
-      slug: string;
-    };
-};
   
-export default function EditCategoryPage({ params }: EditCategoryPageProps) {
-    const { data: category, loading } = useDocBySlug<Category>('categories', params.slug);
+export default function EditCategoryPage() {
+    const params = useParams();
+    const slug = typeof params.slug === 'string' ? params.slug : '';
+    const { data: category, loading } = useDocBySlug<Category>('categories', slug);
     
     if (loading) {
         return (

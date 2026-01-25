@@ -1,18 +1,14 @@
 'use client';
 import { useDocBySlug } from "@/firebase";
-import { notFound } from "next/navigation";
+import { notFound, useParams } from "next/navigation";
 import { ProductForm } from "../../../ProductForm";
 import type { Product } from "@/lib/types";
 import { Skeleton } from "@/components/ui/skeleton";
-
-type EditProductPageProps = {
-    params: {
-      slug: string;
-    };
-  };
   
-export default function EditProductPage({ params }: EditProductPageProps) {
-    const { data: product, loading } = useDocBySlug<Product>('products', params.slug);
+export default function EditProductPage() {
+    const params = useParams();
+    const slug = typeof params.slug === 'string' ? params.slug : '';
+    const { data: product, loading } = useDocBySlug<Product>('products', slug);
 
     if (loading) {
         return (

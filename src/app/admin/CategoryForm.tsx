@@ -61,6 +61,7 @@ export function CategoryForm({ category }: CategoryFormProps) {
                     title: `Category updated`,
                     description: `${data.name} has been saved.`,
                 });
+                setIsSubmitting(false);
                 router.push('/admin/categories');
                 router.refresh();
             } else {
@@ -70,10 +71,12 @@ export function CategoryForm({ category }: CategoryFormProps) {
                     title: `Category created`,
                     description: `${data.name} has been saved.`,
                 });
+                setIsSubmitting(false);
                 router.push('/admin/categories');
                 router.refresh();
             }
         } catch (error) {
+            setIsSubmitting(false);
             const isUpdate = !!category;
             const ref = isUpdate ? doc(db, 'categories', category!.id) : collection(db, 'categories');
             errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -81,8 +84,6 @@ export function CategoryForm({ category }: CategoryFormProps) {
                 operation: isUpdate ? 'update' : 'create',
                 requestResourceData: data,
             }, error as Error));
-        } finally {
-            setIsSubmitting(false);
         }
     }
 

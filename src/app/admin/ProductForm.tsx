@@ -89,6 +89,7 @@ export function ProductForm({ product }: ProductFormProps) {
                 const dataToUpdate = { ...data, image: imageUrl };
                 await updateDoc(productRef, dataToUpdate);
                 toast({ title: `Product updated`, description: `${data.name} has been saved.` });
+                setIsSubmitting(false);
                 router.push('/admin/products');
                 router.refresh();
             } else {
@@ -105,10 +106,12 @@ export function ProductForm({ product }: ProductFormProps) {
                 const dataToCreate = { ...data, image: imageUrl, views: 0 };
                 await setDoc(newProductRef, dataToCreate);
                 toast({ title: `Product created`, description: `${data.name} has been saved.` });
+                setIsSubmitting(false);
                 router.push('/admin/products');
                 router.refresh();
             }
         } catch (error) {
+            setIsSubmitting(false);
             const path = isEditing ? `products/${product.id}` : 'products';
             const operation = isEditing ? 'update' : 'create';
             // Distinguish between storage and firestore errors
@@ -125,8 +128,6 @@ export function ProductForm({ product }: ProductFormProps) {
                     requestResourceData: data
                 }, error as Error));
             }
-        } finally {
-            setIsSubmitting(false);
         }
     }
 

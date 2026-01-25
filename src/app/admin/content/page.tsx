@@ -88,6 +88,36 @@ function ContentForm<T>({
         setIsSubmitting(false)
       })
   }
+  
+  // This recursive function will find all Input and Textarea components and inject props
+  const cloneFormElements = (children: React.ReactNode): React.ReactNode => {
+    return React.Children.map(children, (child) => {
+      if (!React.isValidElement(child)) {
+        return child;
+      }
+
+      // If child is Input/Textarea, clone with props
+      if (child.type === Input || child.type === Textarea) {
+        return React.cloneElement(child as React.ReactElement<any>, {
+          ...child.props,
+          value: (formData as any)[child.props.name] || '',
+          onChange: handleInputChange,
+          disabled: isSubmitting,
+        });
+      }
+
+      // If child has children, recurse
+      if (child.props.children) {
+        return React.cloneElement(child, {
+          ...child.props,
+          children: cloneFormElements(child.props.children),
+        });
+      }
+
+      return child;
+    });
+  };
+
 
   if (loading) {
       return (
@@ -102,17 +132,7 @@ function ContentForm<T>({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {React.Children.map(children, (child) => {
-        if (React.isValidElement(child) && (child.type === Input || child.type === Textarea)) {
-          return React.cloneElement(child, {
-            ...child.props,
-            value: (formData as any)[child.props.name] || '',
-            onChange: handleInputChange,
-            disabled: isSubmitting,
-          })
-        }
-        return child
-      })}
+      {cloneFormElements(children)}
       <Button type="submit" disabled={isSubmitting}>
         {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
         Save Changes

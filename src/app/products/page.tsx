@@ -1,20 +1,23 @@
 'use client';
 import { useCollection } from '@/firebase';
-import type { Product, Category } from '@/lib/types';
+import type { Category } from '@/lib/types';
 import { ProductsPageContent } from './ProductsPageContent';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ProductsPage() {
-  const { data: products, loading: productsLoading } = useCollection<Product>('products');
   const { data: categories, loading: categoriesLoading } = useCollection<Category>('categories');
 
   
-  if (productsLoading || categoriesLoading) {
+  if (categoriesLoading) {
     return (
       <div className="container mx-auto px-4 py-12">
+        <div className="text-center mb-12">
+          <Skeleton className="h-12 w-1/2 mx-auto" />
+          <Skeleton className="h-6 w-3/4 mx-auto mt-4" />
+        </div>
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           <aside className="lg:col-span-1">
-            <Skeleton className="h-64 w-full" />
+            <Skeleton className="h-[400px] w-full" />
           </aside>
           <main className="lg:col-span-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-8">
@@ -28,5 +31,5 @@ export default function ProductsPage() {
     );
   }
 
-  return <ProductsPageContent products={products || []} categories={categories || []} />;
+  return <ProductsPageContent categories={categories || []} />;
 }

@@ -28,6 +28,7 @@ import type {
   HomePageSustainability,
   HomePageNewsletter,
   CareGuide,
+  FooterContent,
 } from '@/lib/types'
 import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -70,6 +71,11 @@ export default function AdminContentPage() {
     const [careGuideFormData, setCareGuideFormData] = useState<Partial<CareGuide>>({});
     const [isCareGuideSubmitting, setIsCareGuideSubmitting] = useState(false);
 
+    // Footer Section State
+    const { data: footerData, loading: footerLoading } = useDoc<FooterContent>('content/footer');
+    const [footerFormData, setFooterFormData] = useState<Partial<FooterContent>>({});
+    const [isFooterSubmitting, setIsFooterSubmitting] = useState(false);
+
     useEffect(() => {
         if (heroData) {
             setHeroFormData(heroData);
@@ -93,6 +99,10 @@ export default function AdminContentPage() {
     useEffect(() => {
         if (careGuideData) setCareGuideFormData(careGuideData);
     }, [careGuideData]);
+
+    useEffect(() => {
+        if (footerData) setFooterFormData(footerData);
+    }, [footerData]);
 
     const handleHeroSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -189,6 +199,24 @@ export default function AdminContentPage() {
             }, error as Error));
         } finally {
             setIsCareGuideSubmitting(false);
+        }
+    }
+
+    const handleFooterSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsFooterSubmitting(true);
+        const contentRef = doc(db, 'content/footer');
+        try {
+            await setDoc(contentRef, footerFormData, { merge: true });
+            toast({ title: "Footer Content Saved", description: "Your site footer has been updated." });
+        } catch (error) {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: contentRef.path,
+                operation: 'update',
+                requestResourceData: footerFormData
+            }, error as Error));
+        } finally {
+            setIsFooterSubmitting(false);
         }
     }
 
@@ -353,7 +381,7 @@ export default function AdminContentPage() {
               </AccordionContent>
             </AccordionItem>
             
-            <AccordionItem value="care-guide" className="border-b-0">
+            <AccordionItem value="care-guide">
                 <AccordionTrigger className="px-6 py-4 text-lg font-semibold">Care Guide Page</AccordionTrigger>
                 <AccordionContent className="px-6 pb-6 border-t pt-6">
                     {careGuideLoading ? <SkeletonLoader /> : (
@@ -368,6 +396,56 @@ export default function AdminContentPage() {
                             </div>
                             <Button type="submit" disabled={isCareGuideSubmitting}>
                                 {isCareGuideSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                Save Changes
+                            </Button>
+                        </form>
+                    )}
+                </AccordionContent>
+            </AccordionItem>
+            
+            <AccordionItem value="footer" className="border-b-0">
+                <AccordionTrigger className="px-6 py-4 text-lg font-semibold">Footer Content</AccordionTrigger>
+                <AccordionContent className="px-6 pb-6 border-t pt-6">
+                    {footerLoading ? <SkeletonLoader /> : (
+                        <form onSubmit={handleFooterSubmit} className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="footer_description">Short Description</Label>
+                                <Textarea id="footer_description" name="description" placeholder="Bringing warmth and comfort..." value={footerFormData.description || ''} onChange={e => setFooterFormData({ ...footerFormData, description: e.target.value })} disabled={isFooterSubmitting} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="footer_address">Address</Label>
+                                <Textarea id="footer_address" name="address" placeholder="123 Fiber Avenue..." value={footerFormData.address || ''} onChange={e => setFooterFormData({ ...footerFormData, address: e.target.value })} disabled={isFooterSubmitting} />
+                                <p className="text-sm text-muted-foreground">Use {'<br/>'} for line breaks.</p>
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="footer_email">Email</Label>
+                                <Input id="footer_email" name="email" type="email" placeholder="hello@stitchedwarmth.com" value={footerFormData.email || ''} onChange={e => setFooterFormData({ ...footerFormData, email: e.target.value })} disabled={isFooterSubmitting} />
+                            </div>
+                            <h4 className="font-semibold pt-4">Social & Legal Links</h4>
+                            <div className="grid md:grid-cols-2 gap-4">
+                                <div className="space-y-2">
+                                    <Label htmlFor="footer_instagram">Instagram URL</Label>
+                                    <Input id="footer_instagram" name="instagramUrl" placeholder="https://instagram.com/..." value={footerFormData.instagramUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, instagramUrl: e.target.value })} disabled={isFooterSubmitting} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="footer_pinterest">Pinterest URL</Label>
+                                    <Input id="footer_pinterest" name="pinterestUrl" placeholder="https://pinterest.com/..." value={footerFormData.pinterestUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, pinterestUrl: e.target.value })} disabled={isFooterSubmitting} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="footer_etsy">Etsy URL</Label>
+                                    <Input id="footer_etsy" name="etsyUrl" placeholder="https://etsy.com/..." value={footerFormData.etsyUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, etsyUrl: e.target.value })} disabled={isFooterSubmitting} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="footer_privacy">Privacy Policy URL</Label>
+                                    <Input id="footer_privacy" name="privacyPolicyUrl" placeholder="/privacy" value={footerFormData.privacyPolicyUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, privacyPolicyUrl: e.target.value })} disabled={isFooterSubmitting} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="footer_terms">Terms of Service URL</Label>
+                                    <Input id="footer_terms" name="termsOfServiceUrl" placeholder="/terms" value={footerFormData.termsOfServiceUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, termsOfServiceUrl: e.target.value })} disabled={isFooterSubmitting} />
+                                </div>
+                            </div>
+                            <Button type="submit" disabled={isFooterSubmitting}>
+                                {isFooterSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Save Changes
                             </Button>
                         </form>

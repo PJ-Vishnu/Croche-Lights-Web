@@ -103,6 +103,21 @@
         "subscribedAt": { "type": "string", "format": "date-time", "description": "The date and time the user subscribed." }
       },
       "required": ["email", "subscribedAt"]
+    },
+    "FooterContent": {
+      "title": "Footer Content",
+      "description": "Content for the website footer.",
+      "type": "object",
+      "properties": {
+        "description": { "type": "string", "description": "The short description under the logo." },
+        "address": { "type": "string", "description": "The studio address, use <br/> for line breaks." },
+        "email": { "type": "string", "format": "email", "description": "The contact email address." },
+        "instagramUrl": { "type": "string", "format": "uri" },
+        "pinterestUrl": { "type": "string", "format": "uri" },
+        "etsyUrl": { "type": "string", "format": "uri" },
+        "privacyPolicyUrl": { "type": "string", "format": "uri" },
+        "termsOfServiceUrl": { "type": "string", "format": "uri" }
+      }
     }
   },
   "auth": {
@@ -144,6 +159,10 @@
     "/newsletter_subscribers/{subscriberId}": {
       "schema": { "$ref": "#/entities/NewsletterSubscriber" },
       "description": "Collection of newsletter subscribers."
+    },
+    "/content/footer": {
+        "schema": { "$ref": "#/entities/FooterContent" },
+        "description": "Content for the site footer."
     }
   }
 }

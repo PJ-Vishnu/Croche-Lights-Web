@@ -64,3 +64,15 @@ export type NewsletterSubscriber = {
     email: string;
     subscribedAt: Timestamp;
 };
+
+export type FooterContent = {
+    id?: string;
+    description?: string;
+    address?: string;
+    email?: string;
+    instagramUrl?: string;
+    pinterestUrl?: string;
+    etsyUrl?: string;
+    privacyPolicyUrl?: string;
+    termsOfServiceUrl?: string;
+};

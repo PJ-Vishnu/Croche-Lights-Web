@@ -1,13 +1,25 @@
+'use client';
 import Link from 'next/link';
 import { Logo } from '../Logo';
+import { useDoc } from '@/firebase';
+import type { FooterContent } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
-const socialLinks = [
-  { name: 'Instagram', href: '#', icon: <InstagramIcon /> },
-  { name: 'Pinterest', href: '#', icon: <PinterestIcon /> },
-  { name: 'Etsy', href: '#', icon: <EtsyIcon /> },
-];
+const socialIconMap = {
+  Instagram: <InstagramIcon />,
+  Pinterest: <PinterestIcon />,
+  Etsy: <EtsyIcon />,
+};
 
 export function Footer() {
+  const { data: footerContent, loading } = useDoc<FooterContent>('content/footer');
+
+  const socialLinks = [
+    { name: 'Instagram', href: footerContent?.instagramUrl || '#' },
+    { name: 'Pinterest', href: footerContent?.pinterestUrl || '#' },
+    { name: 'Etsy', href: footerContent?.etsyUrl || '#' },
+  ];
+
   return (
     <footer id="footer" className="bg-card border-t mt-16">
       <div className="container mx-auto px-4 py-12">
@@ -16,17 +28,25 @@ export function Footer() {
             <Link href="/" className="mb-4 inline-block">
               <Logo />
             </Link>
-            <p className="text-muted-foreground text-sm max-w-xs">
-              Bringing warmth and comfort to your home with handcrafted, sustainable crochet goods. Each stitch is made with love.
-            </p>
+             {loading ? (
+                <div className="space-y-2">
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-full" />
+                    <Skeleton className="h-4 w-3/4" />
+                </div>
+            ) : (
+                <p className="text-muted-foreground text-sm max-w-xs">
+                  {footerContent?.description || 'Bringing warmth and comfort to your home with handcrafted, sustainable crochet goods. Each stitch is made with love.'}
+                </p>
+            )}
             <div className="flex space-x-4 mt-6">
-              {socialLinks.map((social) => (
+              {socialLinks.filter(social => social.href && social.href !== '#').map((social) => (
                 <a
                   key={social.name}
                   href={social.href}
                   className="text-muted-foreground hover:text-primary transition-colors"
                 >
-                  {social.icon}
+                  {socialIconMap[social.name as keyof typeof socialIconMap]}
                   <span className="sr-only">{social.name}</span>
                 </a>
               ))}
@@ -41,18 +61,25 @@ export function Footer() {
             </div>
             <div>
               <h3 className="font-semibold text-foreground mb-4">Visit our Studio</h3>
-              <div className="text-sm text-muted-foreground space-y-3">
-                <p>123 Fiber Avenue<br/>Chatham, Ontario N7L2V3</p>
-                <p>hello@stitchedwarmth.com</p>
-              </div>
+              {loading ? (
+                 <div className="space-y-2">
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-4 w-1/2" />
+                </div>
+              ) : (
+                <div className="text-sm text-muted-foreground space-y-3">
+                    <p dangerouslySetInnerHTML={{ __html: footerContent?.address?.replace(/<br\s*\/?>/gi, '<br/>') || '123 Fiber Avenue<br/>Chatham, Ontario N7L2V3' }} />
+                    <p>{footerContent?.email || 'hello@stitchedwarmth.com'}</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
         <div className="mt-12 border-t pt-6 flex flex-col sm:flex-row justify-between items-center text-sm text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} Stitched Warmth. All Rights Reserved.</p>
           <div className="flex gap-4 mt-4 sm:mt-0">
-            <Link href="#" className="hover:text-primary">Privacy Policy</Link>
-            <Link href="#" className="hover:text-primary">Terms of Service</Link>
+            <Link href={footerContent?.privacyPolicyUrl || '#'} className="hover:text-primary">Privacy Policy</Link>
+            <Link href={footerContent?.termsOfServiceUrl || '#'} className="hover:text-primary">Terms of Service</Link>
           </div>
         </div>
       </div>

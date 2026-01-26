@@ -1,3 +1,5 @@
+import type { Timestamp } from 'firebase/firestore';
+
 export type Product = {
   id: string;
   slug: string;
@@ -54,4 +56,10 @@ export type CareGuide = {
     id?: string;
     title?: string;
     content?: string;
+};
+
+export type NewsletterSubscriber = {
+    id: string;
+    email: string;
+    subscribedAt: Timestamp;
 };

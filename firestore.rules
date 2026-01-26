@@ -33,5 +33,10 @@ service cloud.firestore {
     match /users/{userId} {
       allow read, write: if isSignedIn() && request.auth.uid == userId;
     }
+    
+    match /newsletter_subscribers/{subscriberId} {
+      allow create: if true;
+      allow list, delete: if isSignedIn();
+    }
   }
 }

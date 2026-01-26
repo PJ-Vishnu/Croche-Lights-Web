@@ -2,17 +2,18 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Leaf, HandHeart, Package } from 'lucide-react';
+import { ArrowRight, Leaf, HandHeart, Package, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Animated } from '@/components/Animated';
 import { useCollection, useDoc } from '@/firebase';
-import { collection, query, where } from 'firebase/firestore';
+import { collection, query, where, addDoc, serverTimestamp } from 'firebase/firestore';
 import { useFirestore } from '@/firebase';
 import { Product, Category, HomePageHero, HomePageSustainability, HomePageNewsletter } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { ProductCard } from '@/components/ProductCard';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { useToast } from '@/hooks/use-toast';
 
 
 const parseHighlightedText = (text: string | undefined) => {
@@ -31,13 +32,13 @@ const parseHighlightedText = (text: string | undefined) => {
 export default function Home() {
   const db = useFirestore();
   const featuredProductsQuery = useMemo(
-    () => query(collection(db, 'products'), where('featured', '==', true)),
+    () => db ? query(collection(db, 'products'), where('featured', '==', true)) : null,
     [db]
   );
   const { data: featuredProducts, loading: productsLoading } = useCollection<Product>(featuredProductsQuery);
   
   const featuredCategoriesQuery = useMemo(
-    () => query(collection(db, 'categories'), where('featured', '==', true)),
+    () => db ? query(collection(db, 'categories'), where('featured', '==', true)) : null,
     [db]
   );
   const { data: featuredCategories, loading: categoriesLoading } = useCollection<Category>(featuredCategoriesQuery);
@@ -49,6 +50,33 @@ export default function Home() {
   const loading = productsLoading || categoriesLoading || heroLoading || sustainLoading || newsletterLoading;
 
   const heroImage = heroContent?.image || 'https://picsum.photos/seed/1/800/600';
+  
+  const { toast } = useToast();
+  const [newsletterEmail, setNewsletterEmail] = useState('');
+  const [isSubscribing, setIsSubscribing] = useState(false);
+
+  const handleNewsletterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newsletterEmail) {
+      toast({ variant: 'destructive', title: 'Email required', description: 'Please enter your email address.' });
+      return;
+    }
+    setIsSubscribing(true);
+    try {
+      if (!db) throw new Error("Firestore not initialized");
+      await addDoc(collection(db, 'newsletter_subscribers'), {
+        email: newsletterEmail,
+        subscribedAt: serverTimestamp(),
+      });
+      toast({ title: 'Subscribed!', description: "Thanks for joining our cozy circle." });
+      setNewsletterEmail('');
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Something went wrong', description: 'Could not subscribe. Please try again.' });
+      console.error("Newsletter subscription error:", error);
+    } finally {
+      setIsSubscribing(false);
+    }
+  }
 
 
   return (
@@ -206,9 +234,19 @@ export default function Home() {
               {newsletterContent?.subheading || 'Get 15% off your first order and stay updated on our latest lookbook, shop collections, and drops.'}
             </p>
           )}
-          <form className="max-w-sm mx-auto flex gap-2">
-            <Input type="email" placeholder="Your email address" className="bg-white" />
-            <Button type="submit">{newsletterContent?.cta || 'Sign Me Up'}</Button>
+          <form onSubmit={handleNewsletterSubmit} className="max-w-sm mx-auto flex gap-2">
+            <Input 
+              type="email" 
+              placeholder="Your email address" 
+              className="bg-white" 
+              value={newsletterEmail}
+              onChange={e => setNewsletterEmail(e.target.value)}
+              disabled={isSubscribing}
+            />
+            <Button type="submit" disabled={isSubscribing}>
+              {isSubscribing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {newsletterContent?.cta || 'Sign Me Up'}
+            </Button>
           </form>
         </Animated>
       </section>

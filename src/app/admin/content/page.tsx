@@ -26,6 +26,7 @@ import type {
   HomePageHero,
   HomePageSustainability,
   HomePageNewsletter,
+  CareGuide,
 } from '@/lib/types'
 import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -63,6 +64,11 @@ export default function AdminContentPage() {
     const [newsletterFormData, setNewsletterFormData] = useState<Partial<HomePageNewsletter>>({});
     const [isNewsletterSubmitting, setIsNewsletterSubmitting] = useState(false);
 
+    // Care Guide Section State
+    const { data: careGuideData, loading: careGuideLoading } = useDoc<CareGuide>('content/care_guide');
+    const [careGuideFormData, setCareGuideFormData] = useState<Partial<CareGuide>>({});
+    const [isCareGuideSubmitting, setIsCareGuideSubmitting] = useState(false);
+
     useEffect(() => {
         if (heroData) {
             setHeroFormData(heroData);
@@ -77,6 +83,10 @@ export default function AdminContentPage() {
     useEffect(() => {
         if (newsletterData) setNewsletterFormData(newsletterData);
     }, [newsletterData]);
+
+    useEffect(() => {
+        if (careGuideData) setCareGuideFormData(careGuideData);
+    }, [careGuideData]);
 
     const handleHeroSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -154,19 +164,37 @@ export default function AdminContentPage() {
         }
     }
 
+    const handleCareGuideSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsCareGuideSubmitting(true);
+        const contentRef = doc(db, 'content/care_guide');
+        try {
+            await setDoc(contentRef, careGuideFormData, { merge: true });
+            toast({ title: "Care Guide Saved", description: "Your care guide page has been updated." });
+        } catch (error) {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: contentRef.path,
+                operation: 'update',
+                requestResourceData: careGuideFormData
+            }, error as Error));
+        } finally {
+            setIsCareGuideSubmitting(false);
+        }
+    }
+
   return (
     <div>
       <div className="mb-8">
-        <h1 className="text-3xl font-bold">Homepage Content</h1>
+        <h1 className="text-3xl font-bold">Site Content</h1>
         <p className="text-muted-foreground">
-          Update the text and content for your homepage sections.
+          Update the text and content for your site's pages.
         </p>
       </div>
       <Card>
         <CardContent className="p-0">
           <Accordion type="single" collapsible className="w-full" defaultValue="hero">
             <AccordionItem value="hero">
-              <AccordionTrigger className="px-6 py-4 text-lg font-semibold">Hero Section</AccordionTrigger>
+              <AccordionTrigger className="px-6 py-4 text-lg font-semibold">Homepage: Hero Section</AccordionTrigger>
               <AccordionContent className="px-6 pb-6 border-t pt-6">
                 {heroLoading ? <SkeletonLoader /> : (
                     <form onSubmit={handleHeroSubmit} className="space-y-4">
@@ -223,7 +251,7 @@ export default function AdminContentPage() {
             </AccordionItem>
             
             <AccordionItem value="sustainability">
-              <AccordionTrigger className="px-6 py-4 text-lg font-semibold">Sustainability Section</AccordionTrigger>
+              <AccordionTrigger className="px-6 py-4 text-lg font-semibold">Homepage: Sustainability Section</AccordionTrigger>
               <AccordionContent className="px-6 pb-6 border-t pt-6">
                  {sustainLoading ? <SkeletonLoader /> : (
                      <form onSubmit={handleSustainSubmit} className="space-y-4">
@@ -275,8 +303,8 @@ export default function AdminContentPage() {
               </AccordionContent>
             </AccordionItem>
 
-            <AccordionItem value="newsletter" className="border-b-0">
-              <AccordionTrigger className="px-6 py-4 text-lg font-semibold">Newsletter Section</AccordionTrigger>
+            <AccordionItem value="newsletter">
+              <AccordionTrigger className="px-6 py-4 text-lg font-semibold">Homepage: Newsletter Section</AccordionTrigger>
               <AccordionContent className="px-6 pb-6 border-t pt-6">
                  {newsletterLoading ? <SkeletonLoader /> : (
                      <form onSubmit={handleNewsletterSubmit} className="space-y-4">
@@ -300,6 +328,29 @@ export default function AdminContentPage() {
                  )}
               </AccordionContent>
             </AccordionItem>
+            
+            <AccordionItem value="care-guide" className="border-b-0">
+                <AccordionTrigger className="px-6 py-4 text-lg font-semibold">Care Guide Page</AccordionTrigger>
+                <AccordionContent className="px-6 pb-6 border-t pt-6">
+                    {careGuideLoading ? <SkeletonLoader /> : (
+                        <form onSubmit={handleCareGuideSubmit} className="space-y-4">
+                            <div className="space-y-2">
+                                <Label htmlFor="care_guide_title">Page Title</Label>
+                                <Input id="care_guide_title" name="title" placeholder="How to Care for Your Items" value={careGuideFormData.title || ''} onChange={e => setCareGuideFormData({ ...careGuideFormData, title: e.target.value })} disabled={isCareGuideSubmitting} />
+                            </div>
+                            <div className="space-y-2">
+                                <Label htmlFor="care_guide_content">Content</Label>
+                                <Textarea id="care_guide_content" name="content" placeholder="Start by explaining the best way to wash handmade items..." value={careGuideFormData.content || ''} onChange={e => setCareGuideFormData({ ...careGuideFormData, content: e.target.value })} disabled={isCareGuideSubmitting} rows={10}/>
+                            </div>
+                            <Button type="submit" disabled={isCareGuideSubmitting}>
+                                {isCareGuideSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                                Save Changes
+                            </Button>
+                        </form>
+                    )}
+                </AccordionContent>
+            </AccordionItem>
+
           </Accordion>
         </CardContent>
       </Card>

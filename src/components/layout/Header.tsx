@@ -13,7 +13,7 @@ import { useUser } from '@/firebase';
 const navLinks = [
   { name: 'Shop All', href: '/products' },
   { name: 'New Arrivals', href: '#' },
-  { name: 'Care Guide', href: '#' },
+  { name: 'Care Guide', href: '/care-guide' },
   { name: 'About', href: '#' },
 ];
 

@@ -49,3 +49,9 @@ export type HomePageNewsletter = {
     subheading?: string;
     cta?: string;
 };
+
+export type CareGuide = {
+    id?: string;
+    title?: string;
+    content?: string;
+};

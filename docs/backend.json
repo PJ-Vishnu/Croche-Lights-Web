@@ -83,6 +83,15 @@
             "subheading": { "type": "string", "description": "The paragraph below the heading." },
             "cta": { "type": "string", "description": "Text for the call-to-action button." }
         }
+    },
+    "CareGuide": {
+      "title": "Care Guide Content",
+      "description": "Content for the Care Guide page.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "description": "The title of the care guide." },
+        "content": { "type": "string", "description": "The main content of the care guide, can support markdown." }
+      }
     }
   },
   "auth": {
@@ -116,6 +125,10 @@
     "/content/homepage_newsletter": {
       "schema": { "$ref": "#/entities/HomePageNewsletter" },
       "description": "Content for the homepage newsletter section."
+    },
+    "/content/care_guide": {
+      "schema": { "$ref": "#/entities/CareGuide" },
+      "description": "Content for the care guide page."
     }
   }
 }

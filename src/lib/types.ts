@@ -29,7 +29,7 @@ export type HomePageHero = {
     heading?: string;
     subheading?: string;
     primaryCta?: string;
-    secondaryCta?: string;
+    image?: string;
 };
 
 export type HomePageSustainability = {

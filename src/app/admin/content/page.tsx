@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
+import Image from 'next/image';
 import {
   Card,
   CardContent,
@@ -15,9 +16,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { useToast } from '@/hooks/use-toast'
-import { useDoc, useFirestore } from '@/firebase'
+import { useDoc, useFirestore, useStorage } from '@/firebase'
 import { Loader2 } from 'lucide-react'
 import { doc, setDoc } from 'firebase/firestore'
+import { uploadFile, deleteFileByUrl } from '@/firebase/storage'
 import { errorEmitter } from '@/firebase/error-emitter'
 import { FirestorePermissionError } from '@/firebase/errors'
 import type {
@@ -28,137 +30,129 @@ import type {
 import { Textarea } from '@/components/ui/textarea'
 import { Skeleton } from '@/components/ui/skeleton'
 
-// A small form component to avoid repetition
-function ContentForm<T>({
-  docPath,
-  initialData,
-  loading,
-  children,
-  formTitle,
-}: {
-  docPath: string
-  initialData: T | null
-  loading: boolean
-  children: React.ReactNode
-  formTitle: string
-}) {
-  const { toast } = useToast()
-  const db = useFirestore()
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [formData, setFormData] = useState<T | Partial<T>>(initialData || {})
 
-  useEffect(() => {
-    if (initialData) {
-      setFormData(initialData)
-    }
-  }, [initialData])
+const SkeletonLoader = () => (
+    <div className="space-y-4">
+        <Skeleton className="h-8 w-1/2" />
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-20 w-full" />
+        <Skeleton className="h-10 w-32" />
+    </div>
+);
 
-  const handleInputChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
-  ) => {
-    const { name, value } = e.target;
-    setFormData(prevData => ({ ...prevData, [name]: value }));
-  }
-
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    setIsSubmitting(true)
-    
-    // Use the component's state as the source of truth
-    const dataToSave: Partial<T> = { ...formData };
-    
-    // The `id` field is added by our `useDoc` hook for client-side use.
-    // We should not write it back to the Firestore document itself.
-    if ('id' in dataToSave) {
-        delete (dataToSave as any).id;
-    }
-
-    const contentRef = doc(db, docPath)
-    
-    setDoc(contentRef, dataToSave, { merge: true })
-      .then(() => {
-        toast({
-          title: `${formTitle} Content Saved`,
-          description: 'Your homepage has been updated.',
-        })
-      })
-      .catch((error) => {
-        errorEmitter.emit(
-          'permission-error',
-          new FirestorePermissionError(
-            {
-              path: contentRef.path,
-              operation: 'update',
-              requestResourceData: dataToSave,
-            },
-            error
-          )
-        )
-      })
-      .finally(() => {
-        setIsSubmitting(false)
-      })
-  }
-  
-  // This recursive function will find all Input and Textarea components and inject props
-  const cloneFormElements = (children: React.ReactNode): React.ReactNode => {
-    return React.Children.map(children, (child) => {
-      if (!React.isValidElement(child)) {
-        return child;
-      }
-
-      // If child is Input/Textarea, clone with props
-      if (child.type === Input || child.type === Textarea) {
-        return React.cloneElement(child as React.ReactElement<any>, {
-          ...child.props,
-          value: (formData as any)[child.props.name] || '',
-          onChange: handleInputChange,
-          disabled: isSubmitting,
-        });
-      }
-
-      // If child has children, recurse
-      if (child.props.children) {
-        return React.cloneElement(child, {
-          ...child.props,
-          children: cloneFormElements(child.props.children),
-        });
-      }
-
-      return child;
-    });
-  };
-
-
-  if (loading) {
-      return (
-          <div className="space-y-4">
-              <Skeleton className="h-8 w-1/2" />
-              <Skeleton className="h-10 w-full" />
-              <Skeleton className="h-20 w-full" />
-              <Skeleton className="h-10 w-32" />
-          </div>
-      )
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {cloneFormElements(children)}
-      <Button type="submit" disabled={isSubmitting}>
-        {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-        Save Changes
-      </Button>
-    </form>
-  )
-}
 
 export default function AdminContentPage() {
-  const { data: heroData, loading: heroLoading } =
-    useDoc<HomePageHero>('content/homepage_hero')
-  const { data: sustainData, loading: sustainLoading } =
-    useDoc<HomePageSustainability>('content/homepage_sustainability')
-  const { data: newsletterData, loading: newsletterLoading } =
-    useDoc<HomePageNewsletter>('content/homepage_newsletter')
+    const { toast } = useToast();
+    const db = useFirestore();
+    const storage = useStorage();
+
+    // Hero Section State
+    const { data: heroData, loading: heroLoading } = useDoc<HomePageHero>('content/homepage_hero');
+    const [heroFormData, setHeroFormData] = useState<Partial<HomePageHero>>({});
+    const [heroImageFile, setHeroImageFile] = useState<File | null>(null);
+    const [heroImagePreview, setHeroImagePreview] = useState<string | null>(null);
+    const [isHeroSubmitting, setIsHeroSubmitting] = useState(false);
+
+    // Sustainability Section State
+    const { data: sustainData, loading: sustainLoading } = useDoc<HomePageSustainability>('content/homepage_sustainability');
+    const [sustainFormData, setSustainFormData] = useState<Partial<HomePageSustainability>>({});
+    const [isSustainSubmitting, setIsSustainSubmitting] = useState(false);
+
+    // Newsletter Section State
+    const { data: newsletterData, loading: newsletterLoading } = useDoc<HomePageNewsletter>('content/homepage_newsletter');
+    const [newsletterFormData, setNewsletterFormData] = useState<Partial<HomePageNewsletter>>({});
+    const [isNewsletterSubmitting, setIsNewsletterSubmitting] = useState(false);
+
+    useEffect(() => {
+        if (heroData) {
+            setHeroFormData(heroData);
+            setHeroImagePreview(heroData.image || null);
+        }
+    }, [heroData]);
+
+    useEffect(() => {
+        if (sustainData) setSustainFormData(sustainData);
+    }, [sustainData]);
+    
+    useEffect(() => {
+        if (newsletterData) setNewsletterFormData(newsletterData);
+    }, [newsletterData]);
+
+    const handleHeroSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsHeroSubmitting(true);
+        const contentRef = doc(db, 'content/homepage_hero');
+        let dataToSave = { ...heroFormData };
+
+        try {
+            let imageUrl = heroData?.image;
+            if (heroImageFile) {
+                if (imageUrl) {
+                    await deleteFileByUrl(storage, imageUrl).catch(e => console.warn("Could not delete old image", e));
+                }
+                const imagePath = `content/hero_image/${heroImageFile.name}`;
+                imageUrl = await uploadFile(storage, heroImageFile, imagePath);
+                dataToSave.image = imageUrl;
+            }
+
+            await setDoc(contentRef, dataToSave, { merge: true });
+            toast({ title: "Hero Content Saved", description: "Your homepage has been updated." });
+        } catch (error) {
+            const firebaseError = error as any;
+             if (firebaseError.code?.includes('storage')) {
+                toast({
+                    variant: 'destructive',
+                    title: 'Image Upload Failed',
+                    description: 'Please ensure Firebase Storage is enabled and its security rules are correctly configured for the `content/` path.'
+                });
+            } else {
+                errorEmitter.emit('permission-error', new FirestorePermissionError({
+                    path: contentRef.path,
+                    operation: 'update',
+                    requestResourceData: dataToSave
+                }, error as Error));
+            }
+        } finally {
+            setIsHeroSubmitting(false);
+            setHeroImageFile(null);
+        }
+    }
+
+    const handleSustainSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsSustainSubmitting(true);
+        const contentRef = doc(db, 'content/homepage_sustainability');
+        try {
+            await setDoc(contentRef, sustainFormData, { merge: true });
+            toast({ title: "Sustainability Content Saved", description: "Your homepage has been updated." });
+        } catch (error) {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: contentRef.path,
+                operation: 'update',
+                requestResourceData: sustainFormData
+            }, error as Error));
+        } finally {
+            setIsSustainSubmitting(false);
+        }
+    }
+
+    const handleNewsletterSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setIsNewsletterSubmitting(true);
+        const contentRef = doc(db, 'content/homepage_newsletter');
+        try {
+            await setDoc(contentRef, newsletterFormData, { merge: true });
+            toast({ title: "Newsletter Content Saved", description: "Your homepage has been updated." });
+        } catch (error) {
+            errorEmitter.emit('permission-error', new FirestorePermissionError({
+                path: contentRef.path,
+                operation: 'update',
+                requestResourceData: newsletterFormData
+            }, error as Error));
+        } finally {
+            setIsNewsletterSubmitting(false);
+        }
+    }
 
   return (
     <div>
@@ -174,98 +168,136 @@ export default function AdminContentPage() {
             <AccordionItem value="hero">
               <AccordionTrigger className="px-6 py-4 text-lg font-semibold">Hero Section</AccordionTrigger>
               <AccordionContent className="px-6 pb-6 border-t pt-6">
-                <ContentForm docPath="content/homepage_hero" initialData={heroData} loading={heroLoading} formTitle="Hero">
-                  <div className="space-y-2">
-                    <Label htmlFor="badge">Badge Text</Label>
-                    <Input id="badge" name="badge" placeholder="Handmade with Love" />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="heading">Main Heading</Label>
-                    <Input id="heading" name="heading" placeholder="Handcrafted {{Warmth}} for Your Home" />
-                    <p className="text-sm text-muted-foreground">Use {'{{text}}'} to highlight a word.</p>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="subheading">Subheading</Label>
-                    <Textarea id="subheading" name="subheading" placeholder="Discover our curated collection..."/>
-                  </div>
-                   <div className="grid md:grid-cols-2 gap-4">
+                {heroLoading ? <SkeletonLoader /> : (
+                    <form onSubmit={handleHeroSubmit} className="space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="badge">Badge Text</Label>
+                            <Input id="badge" name="badge" placeholder="Handmade with Love" value={heroFormData.badge || ''} onChange={e => setHeroFormData({...heroFormData, badge: e.target.value})} disabled={isHeroSubmitting} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="heading">Main Heading</Label>
+                            <Input id="heading" name="heading" placeholder="Handcrafted {{Warmth}} for Your Home" value={heroFormData.heading || ''} onChange={e => setHeroFormData({...heroFormData, heading: e.target.value})} disabled={isHeroSubmitting} />
+                            <p className="text-sm text-muted-foreground">Use {'{{text}}'} to highlight a word.</p>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="subheading">Subheading</Label>
+                            <Textarea id="subheading" name="subheading" placeholder="Discover our curated collection..." value={heroFormData.subheading || ''} onChange={e => setHeroFormData({...heroFormData, subheading: e.target.value})} disabled={isHeroSubmitting}/>
+                        </div>
                         <div className="space-y-2">
                             <Label htmlFor="primaryCta">Primary Button Text</Label>
-                            <Input id="primaryCta" name="primaryCta" placeholder="Shop the Collection" />
+                            <Input id="primaryCta" name="primaryCta" placeholder="Shop the Collection" value={heroFormData.primaryCta || ''} onChange={e => setHeroFormData({...heroFormData, primaryCta: e.target.value})} disabled={isHeroSubmitting} />
                         </div>
-                        <div className="space-y-2">
-                            <Label htmlFor="secondaryCta">Secondary Button Text</Label>
-                            <Input id="secondaryCta" name="secondaryCta" placeholder="View Lookbook" />
+                         <div className="space-y-2">
+                            <Label htmlFor="heroImage">Hero Image</Label>
+                            <Input 
+                                id="heroImage"
+                                type="file" 
+                                accept="image/*"
+                                disabled={isHeroSubmitting}
+                                onChange={(e) => {
+                                    const file = e.target.files?.[0];
+                                    if (file) {
+                                        setHeroImageFile(file);
+                                        setHeroImagePreview(URL.createObjectURL(file));
+                                    }
+                                }}
+                            />
+                            {heroImagePreview && (
+                                <div className="mt-4 relative w-48 h-48">
+                                    <Image
+                                        src={heroImagePreview}
+                                        alt="Image preview"
+                                        fill
+                                        className="rounded-lg object-cover"
+                                    />
+                                </div>
+                            )}
                         </div>
-                   </div>
-                </ContentForm>
+                        <Button type="submit" disabled={isHeroSubmitting}>
+                            {isHeroSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Save Changes
+                        </Button>
+                    </form>
+                )}
               </AccordionContent>
             </AccordionItem>
             
             <AccordionItem value="sustainability">
               <AccordionTrigger className="px-6 py-4 text-lg font-semibold">Sustainability Section</AccordionTrigger>
               <AccordionContent className="px-6 pb-6 border-t pt-6">
-                 <ContentForm docPath="content/homepage_sustainability" initialData={sustainData} loading={sustainLoading} formTitle="Sustainability">
-                  <div className="space-y-2">
-                    <Label htmlFor="heading">Section Heading</Label>
-                    <Input id="heading" name="heading" placeholder="Every stitch tells a story..." />
-                  </div>
-                  <div className="grid md:grid-cols-3 gap-6 pt-4">
-                      <div className="space-y-4 p-4 border rounded-lg">
-                          <h4 className="font-semibold">Feature 1 (Organic Fibers)</h4>
-                           <div className="space-y-2">
-                                <Label htmlFor="feature1_title">Title</Label>
-                                <Input id="feature1_title" name="feature1_title" />
-                           </div>
-                           <div className="space-y-2">
-                                <Label htmlFor="feature1_description">Description</Label>
-                                <Textarea id="feature1_description" name="feature1_description" />
-                           </div>
-                      </div>
-                       <div className="space-y-4 p-4 border rounded-lg">
-                          <h4 className="font-semibold">Feature 2 (Hand-Stitched)</h4>
-                           <div className="space-y-2">
-                                <Label htmlFor="feature2_title">Title</Label>
-                                <Input id="feature2_title" name="feature2_title" />
-                           </div>
-                           <div className="space-y-2">
-                                <Label htmlFor="feature2_description">Description</Label>
-                                <Textarea id="feature2_description" name="feature2_description" />
-                           </div>
-                      </div>
-                       <div className="space-y-4 p-4 border rounded-lg">
-                          <h4 className="font-semibold">Feature 3 (Eco Shipping)</h4>
-                           <div className="space-y-2">
-                                <Label htmlFor="feature3_title">Title</Label>
-                                <Input id="feature3_title" name="feature3_title" />
-                           </div>
-                           <div className="space-y-2">
-                                <Label htmlFor="feature3_description">Description</Label>
-                                <Textarea id="feature3_description" name="feature3_description" />
-                           </div>
-                      </div>
-                  </div>
-                 </ContentForm>
+                 {sustainLoading ? <SkeletonLoader /> : (
+                     <form onSubmit={handleSustainSubmit} className="space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="sustain_heading">Section Heading</Label>
+                            <Input id="sustain_heading" name="heading" placeholder="Every stitch tells a story..." value={sustainFormData.heading || ''} onChange={e => setSustainFormData({...sustainFormData, heading: e.target.value})} disabled={isSustainSubmitting}/>
+                        </div>
+                        <div className="grid md:grid-cols-3 gap-6 pt-4">
+                            <div className="space-y-4 p-4 border rounded-lg">
+                                <h4 className="font-semibold">Feature 1 (Organic Fibers)</h4>
+                                <div className="space-y-2">
+                                    <Label htmlFor="feature1_title">Title</Label>
+                                    <Input id="feature1_title" name="feature1_title" value={sustainFormData.feature1_title || ''} onChange={e => setSustainFormData({...sustainFormData, feature1_title: e.target.value})} disabled={isSustainSubmitting} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="feature1_description">Description</Label>
+                                    <Textarea id="feature1_description" name="feature1_description" value={sustainFormData.feature1_description || ''} onChange={e => setSustainFormData({...sustainFormData, feature1_description: e.target.value})} disabled={isSustainSubmitting} />
+                                </div>
+                            </div>
+                            <div className="space-y-4 p-4 border rounded-lg">
+                                <h4 className="font-semibold">Feature 2 (Hand-Stitched)</h4>
+                                <div className="space-y-2">
+                                    <Label htmlFor="feature2_title">Title</Label>
+                                    <Input id="feature2_title" name="feature2_title" value={sustainFormData.feature2_title || ''} onChange={e => setSustainFormData({...sustainFormData, feature2_title: e.target.value})} disabled={isSustainSubmitting} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="feature2_description">Description</Label>
+                                    <Textarea id="feature2_description" name="feature2_description" value={sustainFormData.feature2_description || ''} onChange={e => setSustainFormData({...sustainFormData, feature2_description: e.target.value})} disabled={isSustainSubmitting} />
+                                </div>
+                            </div>
+                            <div className="space-y-4 p-4 border rounded-lg">
+                                <h4 className="font-semibold">Feature 3 (Eco Shipping)</h4>
+                                <div className="space-y-2">
+                                    <Label htmlFor="feature3_title">Title</Label>
+                                    <Input id="feature3_title" name="feature3_title" value={sustainFormData.feature3_title || ''} onChange={e => setSustainFormData({...sustainFormData, feature3_title: e.target.value})} disabled={isSustainSubmitting} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="feature3_description">Description</Label>
+                                    <Textarea id="feature3_description" name="feature3_description" value={sustainFormData.feature3_description || ''} onChange={e => setSustainFormData({...sustainFormData, feature3_description: e.target.value})} disabled={isSustainSubmitting} />
+                                </div>
+                            </div>
+                        </div>
+                         <Button type="submit" disabled={isSustainSubmitting}>
+                            {isSustainSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Save Changes
+                        </Button>
+                    </form>
+                 )}
               </AccordionContent>
             </AccordionItem>
 
             <AccordionItem value="newsletter" className="border-b-0">
               <AccordionTrigger className="px-6 py-4 text-lg font-semibold">Newsletter Section</AccordionTrigger>
               <AccordionContent className="px-6 pb-6 border-t pt-6">
-                 <ContentForm docPath="content/homepage_newsletter" initialData={newsletterData} loading={newsletterLoading} formTitle="Newsletter">
-                    <div className="space-y-2">
-                        <Label htmlFor="heading">Heading</Label>
-                        <Input id="heading" name="heading" placeholder="Join our cozy circle" />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="subheading">Subheading</Label>
-                        <Textarea id="subheading" name="subheading" placeholder="Get 15% off your first order..." />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="cta">Button Text</Label>
-                        <Input id="cta" name="cta" placeholder="Sign Me Up" />
-                    </div>
-                 </ContentForm>
+                 {newsletterLoading ? <SkeletonLoader /> : (
+                     <form onSubmit={handleNewsletterSubmit} className="space-y-4">
+                        <div className="space-y-2">
+                            <Label htmlFor="newsletter_heading">Heading</Label>
+                            <Input id="newsletter_heading" name="heading" placeholder="Join our cozy circle" value={newsletterFormData.heading || ''} onChange={e => setNewsletterFormData({...newsletterFormData, heading: e.target.value})} disabled={isNewsletterSubmitting} />
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="newsletter_subheading">Subheading</Label>
+                            <Textarea id="newsletter_subheading" name="subheading" placeholder="Get 15% off your first order..." value={newsletterFormData.subheading || ''} onChange={e => setNewsletterFormData({...newsletterFormData, subheading: e.target.value})} disabled={isNewsletterSubmitting}/>
+                        </div>
+                        <div className="space-y-2">
+                            <Label htmlFor="cta">Button Text</Label>
+                            <Input id="cta" name="cta" placeholder="Sign Me Up" value={newsletterFormData.cta || ''} onChange={e => setNewsletterFormData({...newsletterFormData, cta: e.target.value})} disabled={isNewsletterSubmitting}/>
+                        </div>
+                         <Button type="submit" disabled={isNewsletterSubmitting}>
+                            {isNewsletterSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                            Save Changes
+                        </Button>
+                    </form>
+                 )}
               </AccordionContent>
             </AccordionItem>
           </Accordion>

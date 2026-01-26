@@ -53,7 +53,7 @@
         "heading": { "type": "string", "description": "The main heading. Use double curly braces for highlighted text, e.g. Handcrafted {{Warmth}} for Your Home." },
         "subheading": { "type": "string", "description": "The paragraph below the main heading." },
         "primaryCta": { "type": "string", "description": "Text for the primary call-to-action button." },
-        "secondaryCta": { "type": "string", "description": "Text for the secondary call-to-action button." }
+        "image": { "type": "string", "format": "uri", "description": "URL for the main hero image." }
       }
     },
     "HomePageSustainability": {

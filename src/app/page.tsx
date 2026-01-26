@@ -46,9 +46,10 @@ export default function Home() {
   const { data: sustainContent, loading: sustainLoading } = useDoc<HomePageSustainability>('content/homepage_sustainability');
   const { data: newsletterContent, loading: newsletterLoading } = useDoc<HomePageNewsletter>('content/homepage_newsletter');
 
-  const heroImageProduct = featuredProducts?.find(p => p.slug === 'sage-green-cardigan');
-
   const loading = productsLoading || categoriesLoading || heroLoading || sustainLoading || newsletterLoading;
+
+  const heroImage = heroContent?.image || 'https://picsum.photos/seed/1/800/600';
+
 
   return (
     <div className="container mx-auto px-4">
@@ -74,17 +75,14 @@ export default function Home() {
               <Button asChild size="lg">
                 <Link href="/products">{heroContent?.primaryCta || "Shop the Collection"} <ArrowRight className="ml-2 h-5 w-5" /></Link>
               </Button>
-              <Button asChild size="lg" variant="outline">
-                <Link href="#">{heroContent?.secondaryCta || "View Lookbook"}</Link>
-              </Button>
             </div>
           </Animated>
           <Animated delay={0.2} className="hidden md:block">
-            {(productsLoading && !heroImageProduct) && <Skeleton className="rounded-2xl w-full h-[500px]" />}
-            {heroImageProduct && (
+            {(heroLoading) && <Skeleton className="rounded-2xl w-full h-[500px]" />}
+            {!heroLoading && (
               <Image
-                src={heroImageProduct.image}
-                alt={heroImageProduct.name}
+                src={heroImage}
+                alt={heroContent?.heading || 'Hero image'}
                 width={800}
                 height={600}
                 className="rounded-2xl object-cover w-full h-[500px] shadow-lg"

@@ -112,9 +112,12 @@
         "description": { "type": "string", "description": "The short description under the logo." },
         "address": { "type": "string", "description": "The studio address, use <br/> for line breaks." },
         "email": { "type": "string", "format": "email", "description": "The contact email address." },
+        "facebookUrl": { "type": "string", "format": "uri" },
         "instagramUrl": { "type": "string", "format": "uri" },
+        "threadsUrl": { "type": "string", "format": "uri" },
+        "twitterUrl": { "type": "string", "format": "uri" },
+        "whatsappUrl": { "type": "string", "format": "uri" },
         "pinterestUrl": { "type": "string", "format": "uri" },
-        "etsyUrl": { "type": "string", "format": "uri" },
         "privacyPolicyUrl": { "type": "string", "format": "uri" },
         "termsOfServiceUrl": { "type": "string", "format": "uri" }
       }

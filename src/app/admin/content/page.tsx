@@ -424,16 +424,28 @@ export default function AdminContentPage() {
                             <h4 className="font-semibold pt-4">Social & Legal Links</h4>
                             <div className="grid md:grid-cols-2 gap-4">
                                 <div className="space-y-2">
+                                    <Label htmlFor="footer_facebook">Facebook URL</Label>
+                                    <Input id="footer_facebook" name="facebookUrl" placeholder="https://facebook.com/..." value={footerFormData.facebookUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, facebookUrl: e.target.value })} disabled={isFooterSubmitting} />
+                                </div>
+                                <div className="space-y-2">
                                     <Label htmlFor="footer_instagram">Instagram URL</Label>
                                     <Input id="footer_instagram" name="instagramUrl" placeholder="https://instagram.com/..." value={footerFormData.instagramUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, instagramUrl: e.target.value })} disabled={isFooterSubmitting} />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="footer_pinterest">Pinterest URL</Label>
-                                    <Input id="footer_pinterest" name="pinterestUrl" placeholder="https://pinterest.com/..." value={footerFormData.pinterestUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, pinterestUrl: e.target.value })} disabled={isFooterSubmitting} />
+                                    <Label htmlFor="footer_threads">Threads URL</Label>
+                                    <Input id="footer_threads" name="threadsUrl" placeholder="https://threads.net/..." value={footerFormData.threadsUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, threadsUrl: e.target.value })} disabled={isFooterSubmitting} />
                                 </div>
                                 <div className="space-y-2">
-                                    <Label htmlFor="footer_etsy">Etsy URL</Label>
-                                    <Input id="footer_etsy" name="etsyUrl" placeholder="https://etsy.com/..." value={footerFormData.etsyUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, etsyUrl: e.target.value })} disabled={isFooterSubmitting} />
+                                    <Label htmlFor="footer_twitter">Twitter (X) URL</Label>
+                                    <Input id="footer_twitter" name="twitterUrl" placeholder="https://x.com/..." value={footerFormData.twitterUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, twitterUrl: e.target.value })} disabled={isFooterSubmitting} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="footer_whatsapp">WhatsApp URL</Label>
+                                    <Input id="footer_whatsapp" name="whatsappUrl" placeholder="https://wa.me/..." value={footerFormData.whatsappUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, whatsappUrl: e.target.value })} disabled={isFooterSubmitting} />
+                                </div>
+                                <div className="space-y-2">
+                                    <Label htmlFor="footer_pinterest">Pinterest URL</Label>
+                                    <Input id="footer_pinterest" name="pinterestUrl" placeholder="https://pinterest.com/..." value={footerFormData.pinterestUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, pinterestUrl: e.target.value })} disabled={isFooterSubmitting} />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="footer_privacy">Privacy Policy URL</Label>

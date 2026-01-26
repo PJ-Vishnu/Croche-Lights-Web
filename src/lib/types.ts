@@ -70,9 +70,12 @@ export type FooterContent = {
     description?: string;
     address?: string;
     email?: string;
+    facebookUrl?: string;
     instagramUrl?: string;
+    threadsUrl?: string;
+    twitterUrl?: string;
+    whatsappUrl?: string;
     pinterestUrl?: string;
-    etsyUrl?: string;
     privacyPolicyUrl?: string;
     termsOfServiceUrl?: string;
 };

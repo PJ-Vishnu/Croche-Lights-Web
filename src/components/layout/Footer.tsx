@@ -52,13 +52,7 @@ export function Footer() {
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-3 md:col-span-3 gap-8">
-            <div>
-              <h3 className="font-semibold text-foreground mb-4">Care & Info</h3>
-              <ul className="space-y-3">
-                <li><Link href="/care-guide" className="text-sm text-muted-foreground hover:text-primary">Care Guide</Link></li>
-              </ul>
-            </div>
+          <div className="md:col-span-3 flex justify-start md:justify-end">
             <div>
               <h3 className="font-semibold text-foreground mb-4">Visit our Studio</h3>
               {loading ? (

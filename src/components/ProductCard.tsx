@@ -14,13 +14,17 @@ export function ProductCard({ product }: ProductCardProps) {
     currency: 'USD',
   }).format(product.price);
 
+  const primaryImage = product.images && product.images.length > 0
+    ? product.images[0]
+    : 'https://placehold.co/600x400?text=No+Image';
+
   return (
     <Link href={`/products/${product.slug}`} className="group block">
       <Card className="h-full flex flex-col transition-all duration-300 ease-in-out group-hover:shadow-xl group-hover:-translate-y-1">
         <CardHeader className="p-0">
           <div className="aspect-square w-full relative overflow-hidden rounded-t-lg">
             <Image
-              src={product.image}
+              src={primaryImage}
               alt={product.name}
               fill
               className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"

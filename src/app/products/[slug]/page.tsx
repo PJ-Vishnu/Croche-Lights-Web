@@ -7,6 +7,8 @@ import { Animated } from '@/components/Animated';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Product } from '@/lib/types';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
+import { Card, CardContent } from '@/components/ui/card';
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -48,13 +50,29 @@ export default function ProductDetailPage() {
       <div className="grid md:grid-cols-2 gap-8 lg:gap-16 items-start">
         <Animated>
           <div className="sticky top-24">
-            <Image
-              src={product.image}
-              alt={product.name}
-              width={800}
-              height={800}
-              className="rounded-lg object-cover w-full h-auto aspect-square shadow-lg border"
-            />
+            <Carousel className="w-full rounded-lg overflow-hidden border shadow-lg">
+                <CarouselContent>
+                    {product.images.map((image, index) => (
+                    <CarouselItem key={index}>
+                        <div className="relative aspect-square">
+                            <Image
+                                src={image}
+                                alt={`${product.name} - Image ${index + 1}`}
+                                fill
+                                className="object-cover"
+                                priority={index === 0}
+                            />
+                        </div>
+                    </CarouselItem>
+                    ))}
+                </CarouselContent>
+                {product.images.length > 1 && (
+                    <>
+                        <CarouselPrevious className="absolute left-4" />
+                        <CarouselNext className="absolute right-4" />
+                    </>
+                )}
+            </Carousel>
           </div>
         </Animated>
         

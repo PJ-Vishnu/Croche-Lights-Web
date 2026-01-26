@@ -65,8 +65,9 @@ export function ProductsClientPage({ products }: ProductsClientPageProps) {
 
         try {
             await deleteDoc(productRef);
-            if (productToDelete.image) {
-                await deleteFileByUrl(storage, productToDelete.image);
+            if (productToDelete.images && productToDelete.images.length > 0) {
+                const deletePromises = productToDelete.images.map(image => deleteFileByUrl(storage, image));
+                await Promise.all(deletePromises).catch(e => console.warn("Some images could not be deleted", e));
             }
             toast({
                 title: 'Product Deleted',

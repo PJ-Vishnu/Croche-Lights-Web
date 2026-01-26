@@ -28,7 +28,7 @@ import type { Product, Category } from "@/lib/types"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
-import { Loader2 } from "lucide-react"
+import { Loader2, X } from "lucide-react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 const productFormSchema = z.object({
@@ -37,7 +37,6 @@ const productFormSchema = z.object({
   description: z.string().min(10, { message: "Description must be at least 10 characters." }),
   price: z.coerce.number().min(0, { message: "Price must be a positive number." }),
   category: z.string().min(1, { message: "Category is required." }),
-  image: z.any(),
   featured: z.boolean().default(false),
 })
 
@@ -53,60 +52,76 @@ export function ProductForm({ product }: ProductFormProps) {
     const db = useFirestore();
     const storage = useStorage();
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [imagePreview, setImagePreview] = useState<string | null>(product?.image || null);
-    const [imageFile, setImageFile] = useState<File | null>(null);
+    const [imageAssets, setImageAssets] = useState<(File | string)[]>(product?.images || []);
     const { data: categories, loading: categoriesLoading } = useCollection<Category>('categories');
 
     const form = useForm<ProductFormValues>({
         resolver: zodResolver(productFormSchema),
-        defaultValues: product ? { ...product, image: undefined } : { 
+        defaultValues: product ? { ...product } : { 
             name: '',
             slug: '',
             description: '',
             price: 0,
             category: '',
-            image: undefined,
             featured: false 
         },
     })
 
     async function onSubmit(data: ProductFormValues) {
         setIsSubmitting(true);
+        
+        if (imageAssets.length === 0) {
+            toast({ variant: 'destructive', title: 'Image Required', description: 'Please upload at least one image for the product.' });
+            setIsSubmitting(false);
+            return;
+        }
+        if (imageAssets.length > 4) {
+            toast({ variant: 'destructive', title: 'Too many images', description: 'You can upload a maximum of 4 images.' });
+            setIsSubmitting(false);
+            return;
+        }
+
         const isEditing = !!product;
 
         try {
+            let finalImageUrls: string[] = [];
+
             if (isEditing) {
-                // Editing existing product
-                let imageUrl = product.image;
-                if (imageFile) {
-                    if (product.image) {
-                        await deleteFileByUrl(storage, product.image).catch(e => console.warn("Could not delete old image", e));
-                    }
-                    const imagePath = `products/${product.id}/${imageFile.name}`;
-                    imageUrl = await uploadFile(storage, imageFile, imagePath);
-                }
-                const productRef = doc(db, 'products', product.id);
-                const dataToUpdate = { ...data, image: imageUrl };
-                await updateDoc(productRef, dataToUpdate);
+                const documentId = product.id;
+                const newFiles = imageAssets.filter(asset => asset instanceof File) as File[];
+                const keptUrls = imageAssets.filter(asset => typeof asset === 'string') as string[];
+
+                const newUrls = await Promise.all(newFiles.map(file => {
+                    const imagePath = `products/${documentId}/${Date.now()}_${file.name}`;
+                    return uploadFile(storage, file, imagePath);
+                }));
+
+                const originalUrls = product.images || [];
+                const urlsToDelete = originalUrls.filter(url => !keptUrls.includes(url));
+                await Promise.all(urlsToDelete.map(url => deleteFileByUrl(storage, url).catch(e => console.warn("Could not delete old image", e))));
+                
+                finalImageUrls = [...keptUrls, ...newUrls];
+
+                const productRef = doc(db, 'products', documentId);
+                await updateDoc(productRef, { ...data, images: finalImageUrls });
                 toast({ title: `Product updated`, description: `${data.name} has been saved.` });
-                router.push('/admin/products');
-                router.refresh();
+
             } else {
-                // Creating new product
-                if (!imageFile) {
-                    toast({ variant: 'destructive', title: 'Image Required', description: 'Please upload an image for the new product.' });
-                    return; // Exit early
-                }
                 const newProductRef = doc(collection(db, 'products'));
                 const documentId = newProductRef.id;
-                const imagePath = `products/${documentId}/${imageFile.name}`;
-                const imageUrl = await uploadFile(storage, imageFile, imagePath);
-                const dataToCreate = { ...data, image: imageUrl, views: 0 };
-                await setDoc(newProductRef, dataToCreate);
+                const filesToUpload = imageAssets.filter(asset => asset instanceof File) as File[];
+
+                finalImageUrls = await Promise.all(filesToUpload.map(file => {
+                    const imagePath = `products/${documentId}/${Date.now()}_${file.name}`;
+                    return uploadFile(storage, file, imagePath);
+                }));
+                
+                await setDoc(newProductRef, { ...data, images: finalImageUrls, views: 0 });
                 toast({ title: `Product created`, description: `${data.name} has been saved.` });
-                router.push('/admin/products');
-                router.refresh();
             }
+
+            router.push('/admin/products');
+            router.refresh();
         } catch (error) {
             console.error("Product submission error:", error);
             const firebaseError = error as any;
@@ -114,7 +129,7 @@ export function ProductForm({ product }: ProductFormProps) {
                 toast({
                     variant: 'destructive',
                     title: 'Image Upload Failed',
-                    description: 'Please ensure Firebase Storage is enabled and its security rules are correctly configured.'
+                    description: 'Please ensure Firebase Storage is enabled and its security rules are correctly configured for `products/` path.'
                 });
             } else {
                  const path = isEditing ? `products/${product.id}` : 'products';
@@ -222,46 +237,61 @@ export function ProductForm({ product }: ProductFormProps) {
                     />
                 </div>
                 
-                <FormField
-                    control={form.control}
-                    name="image"
-                    render={({ field }) => (
-                        <FormItem>
-                            <FormLabel>Product Image</FormLabel>
-                            <FormControl>
-                               <Input 
-                                    type="file" 
-                                    accept="image/*"
-                                    disabled={isSubmitting}
-                                    onChange={(e) => {
-                                        const file = e.target.files?.[0];
-                                        if (file) {
-                                            setImageFile(file);
-                                            setImagePreview(URL.createObjectURL(file));
-                                            field.onChange(file); // Inform react-hook-form
-                                        } else {
-                                            setImageFile(null);
-                                            setImagePreview(product?.image ?? null);
-                                            field.onChange(null);
-                                        }
-                                    }}
-                                />
-                            </FormControl>
-                            <FormDescription>Upload an image for the product.</FormDescription>
-                            <FormMessage />
-                            {imagePreview && (
-                                <div className="mt-4 relative w-48 h-48">
+                <FormItem>
+                    <FormLabel>Product Images</FormLabel>
+                    <FormControl>
+                        <Input 
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            disabled={isSubmitting || imageAssets.length >= 4}
+                            onChange={(e) => {
+                                const files = Array.from(e.target.files || []);
+                                if (files.length === 0) return;
+                                
+                                const totalImages = imageAssets.length + files.length;
+                                if (totalImages > 4) {
+                                    toast({ variant: 'destructive', title: 'Too many images', description: `You can only select ${4 - imageAssets.length} more image(s).` });
+                                    // Reset file input
+                                    e.target.value = "";
+                                    return;
+                                }
+                                setImageAssets(prev => [...prev, ...files]);
+                                e.target.value = ""; // Allow re-selecting the same file
+                            }}
+                        />
+                    </FormControl>
+                    <FormDescription>Upload up to 4 images for the product. The first image will be the main display image.</FormDescription>
+                    
+                    {imageAssets.length > 0 && (
+                        <div className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-4">
+                            {imageAssets.map((asset, index) => (
+                                <div key={index} className="relative group">
                                     <Image
-                                        src={imagePreview}
-                                        alt="Image preview"
-                                        fill
-                                        className="rounded-lg object-cover"
+                                        src={typeof asset === 'string' ? asset : URL.createObjectURL(asset)}
+                                        alt={`Image preview ${index + 1}`}
+                                        width={150}
+                                        height={150}
+                                        className="rounded-lg object-cover w-full aspect-square"
                                     />
+                                    <div className="absolute top-1 right-1">
+                                        <Button
+                                            type="button"
+                                            variant="destructive"
+                                            size="icon"
+                                            className="h-6 w-6 opacity-70 group-hover:opacity-100"
+                                            onClick={() => {
+                                                setImageAssets(prev => prev.filter((_, i) => i !== index));
+                                            }}
+                                        >
+                                            <X className="h-4 w-4" />
+                                        </Button>
+                                    </div>
                                 </div>
-                            )}
-                        </FormItem>
+                            ))}
+                        </div>
                     )}
-                />
+                </FormItem>
 
                 <FormField
                     control={form.control}

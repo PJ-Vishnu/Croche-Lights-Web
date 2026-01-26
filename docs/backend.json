@@ -10,11 +10,15 @@
         "description": { "type": "string", "description": "A detailed description of the product." },
         "price": { "type": "number", "description": "The price of the product." },
         "category": { "type": "string", "description": "The category slug the product belongs to." },
-        "image": { "type": "string", "format": "uri", "description": "The URL of the product image." },
+        "images": {
+          "type": "array",
+          "items": { "type": "string", "format": "uri" },
+          "description": "A list of URLs for the product images (up to 4)."
+        },
         "featured": { "type": "boolean", "description": "Whether the product is featured on the homepage." },
         "views": { "type": "number", "description": "Number of times the product has been viewed." }
       },
-      "required": ["name", "slug", "description", "price", "category", "image"]
+      "required": ["name", "slug", "description", "price", "category", "images"]
     },
     "Category": {
       "title": "Category",

@@ -15,6 +15,7 @@ import {
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
+import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast'
 import { useDoc, useFirestore, useStorage } from '@/firebase'
 import { Loader2 } from 'lucide-react'
@@ -81,8 +82,13 @@ export default function AdminContentPage() {
     }, [sustainData]);
     
     useEffect(() => {
-        if (newsletterData) setNewsletterFormData(newsletterData);
-    }, [newsletterData]);
+        if (newsletterData) {
+            setNewsletterFormData(newsletterData);
+        } else if (!newsletterLoading) {
+            // Set default value if no data exists in Firestore
+            setNewsletterFormData({ showNewsletter: true });
+        }
+    }, [newsletterData, newsletterLoading]);
 
     useEffect(() => {
         if (careGuideData) setCareGuideFormData(careGuideData);
@@ -151,7 +157,11 @@ export default function AdminContentPage() {
         setIsNewsletterSubmitting(true);
         const contentRef = doc(db, 'content/homepage_newsletter');
         try {
-            await setDoc(contentRef, newsletterFormData, { merge: true });
+            const dataToSave = {
+                ...newsletterFormData,
+                showNewsletter: newsletterFormData.showNewsletter ?? false,
+            }
+            await setDoc(contentRef, dataToSave, { merge: true });
             toast({ title: "Newsletter Content Saved", description: "Your homepage has been updated." });
         } catch (error) {
             errorEmitter.emit('permission-error', new FirestorePermissionError({
@@ -307,7 +317,21 @@ export default function AdminContentPage() {
               <AccordionTrigger className="px-6 py-4 text-lg font-semibold">Homepage: Newsletter Section</AccordionTrigger>
               <AccordionContent className="px-6 pb-6 border-t pt-6">
                  {newsletterLoading ? <SkeletonLoader /> : (
-                     <form onSubmit={handleNewsletterSubmit} className="space-y-4">
+                     <form onSubmit={handleNewsletterSubmit} className="space-y-6">
+                        <div className="flex items-center justify-between rounded-lg border p-4">
+                            <div className="space-y-0.5">
+                                <Label htmlFor="show-newsletter" className="text-base">Show Newsletter Section</Label>
+                                <p className="text-sm text-muted-foreground">
+                                    Control the visibility of the newsletter signup form on your homepage.
+                                </p>
+                            </div>
+                            <Switch
+                                id="show-newsletter"
+                                checked={newsletterFormData.showNewsletter}
+                                onCheckedChange={(checked) => setNewsletterFormData({ ...newsletterFormData, showNewsletter: checked })}
+                                disabled={isNewsletterSubmitting}
+                            />
+                        </div>
                         <div className="space-y-2">
                             <Label htmlFor="newsletter_heading">Heading</Label>
                             <Input id="newsletter_heading" name="heading" placeholder="Join our cozy circle" value={newsletterFormData.heading || ''} onChange={e => setNewsletterFormData({...newsletterFormData, heading: e.target.value})} disabled={isNewsletterSubmitting} />

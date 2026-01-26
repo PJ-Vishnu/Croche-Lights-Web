@@ -225,31 +225,33 @@ export default function Home() {
           )}
         </Animated>
       </section>
-
-      <section className="py-20">
-        <Animated as="div" className="bg-accent p-12 md:p-20 rounded-2xl text-center" scrollTrigger>
-          {newsletterLoading ? <Skeleton className="h-10 w-full" /> : <h2 className="text-4xl font-bold tracking-tighter text-accent-foreground">{newsletterContent?.heading || 'Join our cozy circle'}</h2>}
-          {newsletterLoading ? <Skeleton className="h-8 w-3/4 mx-auto mt-4 mb-8" /> : (
-            <p className="max-w-xl mx-auto text-accent-foreground/80 mt-4 mb-8">
-              {newsletterContent?.subheading || 'Get 15% off your first order and stay updated on our latest lookbook, shop collections, and drops.'}
-            </p>
-          )}
-          <form onSubmit={handleNewsletterSubmit} className="max-w-sm mx-auto flex gap-2">
-            <Input 
-              type="email" 
-              placeholder="Your email address" 
-              className="bg-white" 
-              value={newsletterEmail}
-              onChange={e => setNewsletterEmail(e.target.value)}
-              disabled={isSubscribing}
-            />
-            <Button type="submit" disabled={isSubscribing}>
-              {isSubscribing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {newsletterContent?.cta || 'Sign Me Up'}
-            </Button>
-          </form>
-        </Animated>
-      </section>
+      
+      {(newsletterContent?.showNewsletter ?? true) && (
+        <section className="py-20">
+            <Animated as="div" className="bg-accent p-12 md:p-20 rounded-2xl text-center" scrollTrigger>
+            {newsletterLoading ? <Skeleton className="h-10 w-full" /> : <h2 className="text-4xl font-bold tracking-tighter text-accent-foreground">{newsletterContent?.heading || 'Join our cozy circle'}</h2>}
+            {newsletterLoading ? <Skeleton className="h-8 w-3/4 mx-auto mt-4 mb-8" /> : (
+                <p className="max-w-xl mx-auto text-accent-foreground/80 mt-4 mb-8">
+                {newsletterContent?.subheading || 'Get 15% off your first order and stay updated on our latest lookbook, shop collections, and drops.'}
+                </p>
+            )}
+            <form onSubmit={handleNewsletterSubmit} className="max-w-sm mx-auto flex gap-2">
+                <Input 
+                type="email" 
+                placeholder="Your email address" 
+                className="bg-white" 
+                value={newsletterEmail}
+                onChange={e => setNewsletterEmail(e.target.value)}
+                disabled={isSubscribing}
+                />
+                <Button type="submit" disabled={isSubscribing}>
+                {isSubscribing && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {newsletterContent?.cta || 'Sign Me Up'}
+                </Button>
+            </form>
+            </Animated>
+        </section>
+      )}
 
     </div>
   );

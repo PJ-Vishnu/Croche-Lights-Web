@@ -81,7 +81,8 @@
         "properties": {
             "heading": { "type": "string", "description": "The heading for the section." },
             "subheading": { "type": "string", "description": "The paragraph below the heading." },
-            "cta": { "type": "string", "description": "Text for the call-to-action button." }
+            "cta": { "type": "string", "description": "Text for the call-to-action button." },
+            "showNewsletter": { "type": "boolean", "description": "Whether to show the newsletter section on the homepage." }
         }
     },
     "CareGuide": {

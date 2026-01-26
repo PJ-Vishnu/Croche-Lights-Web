@@ -50,6 +50,7 @@ export type HomePageNewsletter = {
     heading?: string;
     subheading?: string;
     cta?: string;
+    showNewsletter?: boolean;
 };
 
 export type CareGuide = {

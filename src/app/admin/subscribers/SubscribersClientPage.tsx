@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import type { NewsletterSubscriber } from "@/lib/types";
 import {
     Table,
@@ -29,25 +29,78 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { useFirestore } from '@/firebase';
-import { doc, deleteDoc } from 'firebase/firestore';
+import { collection, query, orderBy, limit, startAfter, endBefore, getDocs, doc, deleteDoc, DocumentData, DocumentSnapshot, limitToLast } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { format } from 'date-fns';
+import { Skeleton } from '@/components/ui/skeleton';
 
+const ITEMS_PER_PAGE = 10;
 
-type SubscribersClientPageProps = {
-    subscribers: NewsletterSubscriber[];
-}
-
-export function SubscribersClientPage({ subscribers }: SubscribersClientPageProps) {
+export function SubscribersClientPage() {
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [subscriberToDelete, setSubscriberToDelete] = useState<NewsletterSubscriber | null>(null);
     const db = useFirestore();
     const { toast } = useToast();
-    const router = useRouter();
+
+    const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [page, setPage] = useState(1);
+    const [lastVisible, setLastVisible] = useState<DocumentSnapshot<DocumentData> | null>(null);
+    const [firstVisible, setFirstVisible] = useState<DocumentSnapshot<DocumentData> | null>(null);
+    const [hasNextPage, setHasNextPage] = useState(false);
+
+    const fetchSubscribers = async (q: any) => {
+        setLoading(true);
+        try {
+            const documentSnapshots = await getDocs(q);
+            const newSubscribers = documentSnapshots.docs.map((doc) => ({ id: doc.id, ...doc.data() } as NewsletterSubscriber));
+            
+            if (newSubscribers.length > 0) {
+                setSubscribers(newSubscribers);
+                setFirstVisible(documentSnapshots.docs[0]);
+                const newLastVisible = documentSnapshots.docs[documentSnapshots.docs.length - 1];
+                setLastVisible(newLastVisible);
+
+                const nextQuery = query(collection(db, 'newsletter_subscribers'), orderBy('subscribedAt', 'desc'), startAfter(newLastVisible), limit(1));
+                const nextSnapshot = await getDocs(nextQuery);
+                setHasNextPage(!nextSnapshot.empty);
+            } else {
+                 if (page > 1) {
+                    setHasNextPage(false);
+                 } else {
+                    setSubscribers([]);
+                 }
+            }
+        } catch (error) {
+            console.error("Error fetching subscribers: ", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch subscribers.' });
+        } finally {
+            setLoading(false);
+        }
+    };
+
+     useEffect(() => {
+        const q = query(collection(db, 'newsletter_subscribers'), orderBy('subscribedAt', 'desc'), limit(ITEMS_PER_PAGE));
+        fetchSubscribers(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const nextPage = () => {
+        if (!lastVisible) return;
+        const q = query(collection(db, 'newsletter_subscribers'), orderBy('subscribedAt', 'desc'), startAfter(lastVisible), limit(ITEMS_PER_PAGE));
+        fetchSubscribers(q);
+        setPage(prev => prev + 1);
+    };
+
+    const prevPage = () => {
+        if (!firstVisible) return;
+        const q = query(collection(db, 'newsletter_subscribers'), orderBy('subscribedAt', 'desc'), endBefore(firstVisible), limitToLast(ITEMS_PER_PAGE));
+        fetchSubscribers(q);
+        setPage(prev => prev - 1);
+    };
 
     const handleDelete = async () => {
         if (!subscriberToDelete) return;
@@ -61,7 +114,9 @@ export function SubscribersClientPage({ subscribers }: SubscribersClientPageProp
                 title: 'Subscriber Deleted',
                 description: `The email "${subscriberToDelete.email}" has been removed.`,
             });
-            router.refresh(); // Re-fetch data
+            const q = query(collection(db, 'newsletter_subscribers'), orderBy('subscribedAt', 'desc'), limit(ITEMS_PER_PAGE));
+            fetchSubscribers(q);
+            setPage(1);
         } catch (error) {
             errorEmitter.emit('permission-error', new FirestorePermissionError({
                 path: subscriberRef.path,
@@ -86,7 +141,13 @@ export function SubscribersClientPage({ subscribers }: SubscribersClientPageProp
     return (
         <>
             <div className="bg-card p-6 rounded-lg border shadow-sm">
-                {subscribers.length > 0 ? (
+                {loading ? (
+                    <div className="space-y-2">
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                    </div>
+                ) : subscribers.length > 0 ? (
                     <Table>
                         <TableHeader>
                             <TableRow>
@@ -134,6 +195,10 @@ export function SubscribersClientPage({ subscribers }: SubscribersClientPageProp
                         <p className="text-muted-foreground mt-2">Emails from your newsletter form will appear here.</p>
                     </div>
                 )}
+            </div>
+             <div className="flex items-center justify-end space-x-2 py-4">
+                <Button variant="outline" size="sm" onClick={prevPage} disabled={page <= 1}>Previous</Button>
+                <Button variant="outline" size="sm" onClick={nextPage} disabled={!hasNextPage}>Next</Button>
             </div>
             <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
                 <AlertDialogContent>

@@ -1,6 +1,6 @@
 'use client';
-import { useState } from 'react';
-import { Category } from "@/lib/types";
+import { useState, useEffect } from 'react';
+import type { Category } from "@/lib/types";
 import {
     Table,
     TableHeader,
@@ -30,25 +30,78 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { useFirestore } from '@/firebase';
-import { doc, deleteDoc } from 'firebase/firestore';
+import { collection, query, orderBy, limit, startAfter, endBefore, getDocs, doc, deleteDoc, DocumentData, DocumentSnapshot, limitToLast } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { useRouter } from 'next/navigation';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 
+const ITEMS_PER_PAGE = 10;
 
-type CategoriesClientPageProps = {
-    categories: Category[];
-}
-
-export function CategoriesClientPage({ categories }: CategoriesClientPageProps) {
+export function CategoriesClientPage() {
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
     const db = useFirestore();
     const { toast } = useToast();
-    const router = useRouter();
+
+    const [categories, setCategories] = useState<Category[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [page, setPage] = useState(1);
+    const [lastVisible, setLastVisible] = useState<DocumentSnapshot<DocumentData> | null>(null);
+    const [firstVisible, setFirstVisible] = useState<DocumentSnapshot<DocumentData> | null>(null);
+    const [hasNextPage, setHasNextPage] = useState(false);
+
+    const fetchCategories = async (q: any) => {
+        setLoading(true);
+        try {
+            const documentSnapshots = await getDocs(q);
+            const newCategories = documentSnapshots.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Category));
+            
+            if (newCategories.length > 0) {
+                setCategories(newCategories);
+                setFirstVisible(documentSnapshots.docs[0]);
+                const newLastVisible = documentSnapshots.docs[documentSnapshots.docs.length - 1];
+                setLastVisible(newLastVisible);
+
+                const nextQuery = query(collection(db, 'categories'), orderBy('name'), startAfter(newLastVisible), limit(1));
+                const nextSnapshot = await getDocs(nextQuery);
+                setHasNextPage(!nextSnapshot.empty);
+            } else {
+                 if (page > 1) {
+                    setHasNextPage(false);
+                 } else {
+                    setCategories([]);
+                 }
+            }
+        } catch (error) {
+            console.error("Error fetching categories: ", error);
+            toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch categories.' });
+        } finally {
+            setLoading(false);
+        }
+    };
+
+     useEffect(() => {
+        const q = query(collection(db, 'categories'), orderBy('name'), limit(ITEMS_PER_PAGE));
+        fetchCategories(q);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const nextPage = () => {
+        if (!lastVisible) return;
+        const q = query(collection(db, 'categories'), orderBy('name'), startAfter(lastVisible), limit(ITEMS_PER_PAGE));
+        fetchCategories(q);
+        setPage(prev => prev + 1);
+    };
+
+    const prevPage = () => {
+        if (!firstVisible) return;
+        const q = query(collection(db, 'categories'), orderBy('name'), endBefore(firstVisible), limitToLast(ITEMS_PER_PAGE));
+        fetchCategories(q);
+        setPage(prev => prev - 1);
+    };
 
     const handleDelete = async () => {
         if (!categoryToDelete) return;
@@ -62,7 +115,9 @@ export function CategoriesClientPage({ categories }: CategoriesClientPageProps) 
                 title: 'Category Deleted',
                 description: `The category "${categoryToDelete.name}" has been deleted.`,
             });
-            router.refresh(); // Re-fetch data
+            const q = query(collection(db, 'categories'), orderBy('name'), limit(ITEMS_PER_PAGE));
+            fetchCategories(q);
+            setPage(1);
         } catch (error) {
             errorEmitter.emit('permission-error', new FirestorePermissionError({
                 path: categoryRef.path,
@@ -78,58 +133,75 @@ export function CategoriesClientPage({ categories }: CategoriesClientPageProps) 
     return (
         <>
             <div className="bg-card p-6 rounded-lg border shadow-sm">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Name</TableHead>
-                            <TableHead>Slug</TableHead>
-                            <TableHead>Featured</TableHead>
-                            <TableHead>
-                                <span className="sr-only">Actions</span>
-                            </TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        {categories.map((category) => (
-                            <TableRow key={category.id}>
-                                <TableCell className="font-medium">{category.name}</TableCell>
-                                <TableCell>{category.slug}</TableCell>
-                                <TableCell>
-                                    {category.featured ? (
-                                        <Badge variant="secondary">Yes</Badge>
-                                    ) : (
-                                        <Badge variant="outline">No</Badge>
-                                    )}
-                                </TableCell>
-                                <TableCell className="text-right">
-                                    <DropdownMenu>
-                                        <DropdownMenuTrigger asChild>
-                                        <Button variant="ghost" className="h-8 w-8 p-0">
-                                            <span className="sr-only">Open menu</span>
-                                            <MoreHorizontal className="h-4 w-4" />
-                                        </Button>
-                                        </DropdownMenuTrigger>
-                                        <DropdownMenuContent align="end">
-                                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                                        <DropdownMenuItem asChild>
-                                            <Link href={`/admin/categories/edit/${category.slug}`}>Edit</Link>
-                                        </DropdownMenuItem>
-                                        <DropdownMenuItem
-                                            onSelect={() => {
-                                                setCategoryToDelete(category);
-                                                setShowDeleteDialog(true);
-                                            }}
-                                            className="text-destructive focus:bg-destructive/10 focus:text-destructive"
-                                        >
-                                            Delete
-                                        </DropdownMenuItem>
-                                        </DropdownMenuContent>
-                                    </DropdownMenu>
-                                </TableCell>
+                 {loading ? (
+                     <div className="space-y-2">
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                        <Skeleton className="h-12 w-full" />
+                    </div>
+                 ) : categories.length > 0 ? (
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Name</TableHead>
+                                <TableHead>Slug</TableHead>
+                                <TableHead>Featured</TableHead>
+                                <TableHead>
+                                    <span className="sr-only">Actions</span>
+                                </TableHead>
                             </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
+                        </TableHeader>
+                        <TableBody>
+                            {categories.map((category) => (
+                                <TableRow key={category.id}>
+                                    <TableCell className="font-medium">{category.name}</TableCell>
+                                    <TableCell>{category.slug}</TableCell>
+                                    <TableCell>
+                                        {category.featured ? (
+                                            <Badge variant="secondary">Yes</Badge>
+                                        ) : (
+                                            <Badge variant="outline">No</Badge>
+                                        )}
+                                    </TableCell>
+                                    <TableCell className="text-right">
+                                        <DropdownMenu>
+                                            <DropdownMenuTrigger asChild>
+                                            <Button variant="ghost" className="h-8 w-8 p-0">
+                                                <span className="sr-only">Open menu</span>
+                                                <MoreHorizontal className="h-4 w-4" />
+                                            </Button>
+                                            </DropdownMenuTrigger>
+                                            <DropdownMenuContent align="end">
+                                            <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                                            <DropdownMenuItem asChild>
+                                                <Link href={`/admin/categories/edit/${category.slug}`}>Edit</Link>
+                                            </DropdownMenuItem>
+                                            <DropdownMenuItem
+                                                onSelect={() => {
+                                                    setCategoryToDelete(category);
+                                                    setShowDeleteDialog(true);
+                                                }}
+                                                className="text-destructive focus:bg-destructive/10 focus:text-destructive"
+                                            >
+                                                Delete
+                                            </DropdownMenuItem>
+                                            </DropdownMenuContent>
+                                        </DropdownMenu>
+                                    </TableCell>
+                                </TableRow>
+                            ))}
+                        </TableBody>
+                    </Table>
+                 ) : (
+                    <div className="text-center py-16">
+                        <h3 className="text-xl font-semibold">No categories yet</h3>
+                        <p className="text-muted-foreground mt-2">Add your first category to get started.</p>
+                    </div>
+                 )}
+            </div>
+             <div className="flex items-center justify-end space-x-2 py-4">
+                <Button variant="outline" size="sm" onClick={prevPage} disabled={page <= 1}>Previous</Button>
+                <Button variant="outline" size="sm" onClick={nextPage} disabled={!hasNextPage}>Next</Button>
             </div>
             <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
                 <AlertDialogContent>

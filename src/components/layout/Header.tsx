@@ -14,7 +14,7 @@ const navLinks = [
   { name: 'Shop All', href: '/products' },
   { name: 'New Arrivals', href: '#' },
   { name: 'Care Guide', href: '/care-guide' },
-  { name: 'About', href: '#' },
+  { name: 'About', href: '#footer' },
 ];
 
 export function Header() {

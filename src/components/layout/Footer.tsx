@@ -9,7 +9,7 @@ const socialLinks = [
 
 export function Footer() {
   return (
-    <footer className="bg-card border-t mt-16">
+    <footer id="footer" className="bg-card border-t mt-16">
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-1">
@@ -34,21 +34,9 @@ export function Footer() {
           </div>
           <div className="grid grid-cols-2 md:grid-cols-3 md:col-span-3 gap-8">
             <div>
-              <h3 className="font-semibold text-foreground mb-4">Products</h3>
-              <ul className="space-y-3">
-                <li><Link href="#" className="text-sm text-muted-foreground hover:text-primary">Blankets & Throws</Link></li>
-                <li><Link href="#" className="text-sm text-muted-foreground hover:text-primary">Cardigans & Tops</Link></li>
-                <li><Link href="#" className="text-sm text-muted-foreground hover:text-primary">Plush Toys</Link></li>
-                <li><Link href="#" className="text-sm text-muted-foreground hover:text-primary">Gift Cards</Link></li>
-              </ul>
-            </div>
-            <div>
               <h3 className="font-semibold text-foreground mb-4">Care & Info</h3>
               <ul className="space-y-3">
-                <li><Link href="/care-guide" className="text-sm text-muted-foreground hover:text-primary">Washing Guide</Link></li>
-                <li><Link href="#" className="text-sm text-muted-foreground hover:text-primary">Sustainability Policy</Link></li>
-                <li><Link href="#" className="text-sm text-muted-foreground hover:text-primary">Shipping & Returns</Link></li>
-                <li><Link href="#" className="text-sm text-muted-foreground hover:text-primary">Custom Commissions</Link></li>
+                <li><Link href="/care-guide" className="text-sm text-muted-foreground hover:text-primary">Care Guide</Link></li>
               </ul>
             </div>
             <div>

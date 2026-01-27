@@ -11,6 +11,7 @@ import { useRouter } from 'next/navigation';
 import { useUser } from '@/firebase';
 
 const navLinks = [
+  { name: 'Home', href: '/' },
   { name: 'Shop All', href: '/products' },
   { name: 'New Arrivals', href: '#' },
   { name: 'Care Guide', href: '/care-guide' },

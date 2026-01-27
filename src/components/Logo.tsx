@@ -3,7 +3,7 @@ import logo from '@/public/images/logo.png';
 
 export function Logo() {
     return (
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 justify-center">
             <Image
                 src={logo}
                 alt="croche.lights Logo"

@@ -19,6 +19,7 @@ const navLinks = [
 
 export function Header() {
     const [searchOpen, setSearchOpen] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const router = useRouter();
     const { user } = useUser();
   
@@ -34,11 +35,13 @@ export function Header() {
       setSearchOpen(false);
     }
 
+    const closeMobileMenu = () => setMobileMenuOpen(false);
+
   return (
     <header className="relative sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container h-20 flex items-center justify-between mx-auto px-4">
         <div className="lg:hidden">
-          <Sheet>
+          <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
               <Button variant="ghost" size="icon">
                 <Menu className="h-6 w-6" />
@@ -47,7 +50,7 @@ export function Header() {
             </SheetTrigger>
             <SheetContent side="left">
               <div className="p-6">
-                <Link href="/" className="mb-8 block">
+                <Link href="/" className="mb-8 block" onClick={closeMobileMenu}>
                   <Logo />
                 </Link>
                 <nav className="flex flex-col gap-4">
@@ -56,6 +59,7 @@ export function Header() {
                       key={link.name}
                       href={link.href}
                       className="text-lg font-medium transition-colors hover:text-primary"
+                      onClick={closeMobileMenu}
                     >
                       {link.name}
                     </Link>

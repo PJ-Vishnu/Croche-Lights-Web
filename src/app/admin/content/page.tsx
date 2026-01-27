@@ -419,7 +419,7 @@ export default function AdminContentPage() {
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="footer_email">Email</Label>
-                                <Input id="footer_email" name="email" type="email" placeholder="hello@stitchedwarmth.com" value={footerFormData.email || ''} onChange={e => setFooterFormData({ ...footerFormData, email: e.target.value })} disabled={isFooterSubmitting} />
+                                <Input id="footer_email" name="email" type="email" placeholder="hello@crochelights.com" value={footerFormData.email || ''} onChange={e => setFooterFormData({ ...footerFormData, email: e.target.value })} disabled={isFooterSubmitting} />
                             </div>
                             <h4 className="font-semibold pt-4">Social & Legal Links</h4>
                             <div className="grid md:grid-cols-2 gap-4">

@@ -6,7 +6,7 @@ import { ConditionalLayout } from '@/components/layout/ConditionalLayout';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 
 export const metadata: Metadata = {
-  title: 'Stitched Warmth',
+  title: 'croche.lights',
   description: 'Handcrafted crochet warmth for your home.',
 };
 

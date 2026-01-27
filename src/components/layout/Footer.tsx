@@ -71,14 +71,14 @@ export function Footer() {
               ) : (
                 <div className="text-sm text-muted-foreground space-y-3">
                     <p dangerouslySetInnerHTML={{ __html: footerContent?.address?.replace(/<br\s*\/?>/gi, '<br/>') || '123 Fiber Avenue<br/>Chatham, Ontario N7L2V3' }} />
-                    <p>{footerContent?.email || 'hello@stitchedwarmth.com'}</p>
+                    <p>{footerContent?.email || 'hello@crochelights.com'}</p>
                 </div>
               )}
             </div>
           </div>
         </div>
         <div className="mt-12 border-t pt-6 flex flex-col sm:flex-row justify-between items-center text-sm text-muted-foreground">
-          <p>&copy; {new Date().getFullYear()} Stitched Warmth. All Rights Reserved.</p>
+          <p>&copy; {new Date().getFullYear()} croche.lights. All Rights Reserved.</p>
           <div className="flex gap-4 mt-4 sm:mt-0">
             <Link href={footerContent?.privacyPolicyUrl || '#'} className="hover:text-primary">Privacy Policy</Link>
             <Link href={footerContent?.termsOfServiceUrl || '#'} className="hover:text-primary">Terms of Service</Link>

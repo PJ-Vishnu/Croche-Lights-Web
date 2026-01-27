@@ -1,10 +1,11 @@
 import Image from 'next/image';
+import logo from '@/public/images/logo.png';
 
 export function Logo() {
     return (
         <div className="flex items-center gap-3">
             <Image
-                src="/logo.png"
+                src={logo}
                 alt="Stitched Warmth Logo"
                 width={32}
                 height={32}

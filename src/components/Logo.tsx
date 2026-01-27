@@ -4,7 +4,7 @@ export function Logo() {
     return (
         <div className="flex items-center gap-3">
             <Image
-                src="/images/logo.png"
+                src="/logo.png"
                 alt="Stitched Warmth Logo"
                 width={32}
                 height={32}

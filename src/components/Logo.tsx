@@ -7,12 +7,9 @@ export function Logo() {
             <Image
                 src={logo}
                 alt="Stitched Warmth Logo"
-                width={32}
+                width={150}
                 height={32}
             />
-            <span className="font-headline text-2xl font-bold tracking-tight text-foreground -translate-y-0.5">
-                Stitched Warmth
-            </span>
         </div>
     );
 }

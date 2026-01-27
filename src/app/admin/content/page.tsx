@@ -447,14 +447,6 @@ export default function AdminContentPage() {
                                     <Label htmlFor="footer_pinterest">Pinterest URL</Label>
                                     <Input id="footer_pinterest" name="pinterestUrl" placeholder="https://pinterest.com/..." value={footerFormData.pinterestUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, pinterestUrl: e.target.value })} disabled={isFooterSubmitting} />
                                 </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="footer_privacy">Privacy Policy URL</Label>
-                                    <Input id="footer_privacy" name="privacyPolicyUrl" placeholder="/privacy" value={footerFormData.privacyPolicyUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, privacyPolicyUrl: e.target.value })} disabled={isFooterSubmitting} />
-                                </div>
-                                <div className="space-y-2">
-                                    <Label htmlFor="footer_terms">Terms of Service URL</Label>
-                                    <Input id="footer_terms" name="termsOfServiceUrl" placeholder="/terms" value={footerFormData.termsOfServiceUrl || ''} onChange={e => setFooterFormData({ ...footerFormData, termsOfServiceUrl: e.target.value })} disabled={isFooterSubmitting} />
-                                </div>
                             </div>
                             <Button type="submit" disabled={isFooterSubmitting}>
                                 {isFooterSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}

@@ -80,8 +80,8 @@ export function Footer() {
         <div className="mt-12 border-t pt-6 flex flex-col sm:flex-row justify-between items-center text-sm text-muted-foreground">
           <p>&copy; {new Date().getFullYear()} croche.lights. All Rights Reserved.</p>
           <div className="flex gap-4 mt-4 sm:mt-0">
-            <Link href={footerContent?.privacyPolicyUrl || '#'} className="hover:text-primary">Privacy Policy</Link>
-            <Link href={footerContent?.termsOfServiceUrl || '#'} className="hover:text-primary">Terms of Service</Link>
+            <Link href="/privacy-policy" className="hover:text-primary">Privacy Policy</Link>
+            <Link href="/terms-of-service" className="hover:text-primary">Terms of Service</Link>
           </div>
         </div>
       </div>

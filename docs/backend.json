@@ -117,9 +117,7 @@
         "threadsUrl": { "type": "string", "format": "uri" },
         "twitterUrl": { "type": "string", "format": "uri" },
         "whatsappUrl": { "type": "string", "format": "uri" },
-        "pinterestUrl": { "type": "string", "format": "uri" },
-        "privacyPolicyUrl": { "type": "string", "format": "uri" },
-        "termsOfServiceUrl": { "type": "string", "format": "uri" }
+        "pinterestUrl": { "type": "string", "format": "uri" }
       }
     }
   },

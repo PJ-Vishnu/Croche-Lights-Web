@@ -76,6 +76,4 @@ export type FooterContent = {
     twitterUrl?: string;
     whatsappUrl?: string;
     pinterestUrl?: string;
-    privacyPolicyUrl?: string;
-    termsOfServiceUrl?: string;
 };

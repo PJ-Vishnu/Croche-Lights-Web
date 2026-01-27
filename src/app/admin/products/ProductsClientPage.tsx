@@ -105,9 +105,9 @@ export function ProductsClientPage() {
         setPage(prev => prev - 1);
     };
     
-    const formatPrice = (price: number) => new Intl.NumberFormat('en-US', {
+    const formatPrice = (price: number) => new Intl.NumberFormat('en-IN', {
         style: 'currency',
-        currency: 'USD',
+        currency: 'INR',
       }).format(price);
 
     const handleDelete = async () => {

@@ -3,12 +3,11 @@
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Sheet, SheetContent, SheetTrigger } from '@/components/ui/sheet';
-import { Menu, Search, ShoppingCart, User, X } from 'lucide-react';
+import { Menu, Search, X } from 'lucide-react';
 import { Logo } from '../Logo';
 import { Input } from '../ui/input';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useUser } from '@/firebase';
 
 const navLinks = [
   { name: 'Home', href: '/' },
@@ -21,7 +20,6 @@ export function Header() {
     const [searchOpen, setSearchOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const router = useRouter();
-    const { user } = useUser();
   
     const handleSearch = (event: React.FormEvent<HTMLFormElement>) => {
       event.preventDefault();
@@ -92,16 +90,6 @@ export function Header() {
             <Button variant="ghost" size="icon" onClick={() => setSearchOpen(!searchOpen)}>
                 <Search className="h-5 w-5" />
                 <span className="sr-only">Search</span>
-            </Button>
-            <Button variant="ghost" size="icon">
-                <ShoppingCart className="h-5 w-5" />
-                <span className="sr-only">Shopping Cart</span>
-            </Button>
-             <Button variant="ghost" size="icon" asChild>
-                <Link href={user ? "/admin" : "/admin/login"}>
-                    <User className="h-5 w-5" />
-                    <span className="sr-only">Account</span>
-                </Link>
             </Button>
         </div>
       </div>

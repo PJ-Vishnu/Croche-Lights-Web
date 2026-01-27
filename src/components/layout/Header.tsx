@@ -37,7 +37,7 @@ export function Header() {
 
   return (
     <header className="relative sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="container h-20 flex items-center justify-between mx-auto px-4">
+      <div className="container h-20 flex items-center justify-between mx-auto px-4 relative">
         <div className="lg:hidden">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
@@ -71,6 +71,12 @@ export function Header() {
         <div className="hidden lg:flex">
            <Link href="/">
               <Logo />
+            </Link>
+        </div>
+
+        <div className="lg:hidden absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+            <Link href="/" onClick={closeMobileMenu}>
+                <Logo />
             </Link>
         </div>
 

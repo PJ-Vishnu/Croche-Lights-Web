@@ -3,6 +3,7 @@
 import { usePathname } from 'next/navigation';
 import { Header } from '@/components/layout/Header';
 import { Footer } from '@/components/layout/Footer';
+import { GoToTopButton } from '@/components/GoToTopButton';
 
 export function ConditionalLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -15,6 +16,7 @@ export function ConditionalLayout({ children }: { children: React.ReactNode }) {
         <main className="flex-grow">{children}</main>
       </div>
       {!isAdminPage && <Footer />}
+      {!isAdminPage && <GoToTopButton />}
     </div>
   );
 }

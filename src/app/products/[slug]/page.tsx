@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { Product } from '@/lib/types';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
-import { Card, CardContent } from '@/components/ui/card';
+import { ShareButton } from '@/components/ShareButton';
 
 export default function ProductDetailPage() {
   const params = useParams();
@@ -80,14 +80,15 @@ export default function ProductDetailPage() {
             <div className="flex flex-col gap-4">
                 <Badge variant="secondary" className="w-fit capitalize">{product.category}</Badge>
                 <h1 className="text-4xl md:text-5xl font-bold leading-tight">{product.name}</h1>
-                <p className="text-3xl text-primary font-headline">{formattedPrice}</p>
+                <p className="text-3xl text-primary font-headline">₹{product.price}</p>
                 
                 <div className="prose prose-lg text-muted-foreground max-w-none mt-4">
                     <p>{product.description}</p>
                 </div>
 
-                <div className="mt-6">
+                <div className="mt-6 flex flex-wrap gap-4">
                     <WhatsAppButton productName={product.name} price={formattedPrice} />
+                    <ShareButton productName={product.name} />
                 </div>
 
                 <div className="mt-8 text-sm text-muted-foreground p-4 bg-secondary/50 rounded-lg">

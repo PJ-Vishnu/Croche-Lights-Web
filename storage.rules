@@ -1,0 +1,27 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Helper function to check for admin custom claim
+    function isAdmin() {
+      return request.auth != null && request.auth.token.admin == true;
+    }
+
+    // Public read for category, product, and content images
+    match /categories/{categoryId}/{allPaths=**} {
+      allow get: if true;
+      allow write: if isAdmin();
+    }
+
+    match /products/{productId}/{allPaths=**} {
+      allow get: if true;
+      allow write: if isAdmin();
+    }
+
+    match /content/{allPaths=**} {
+      allow get: if true;
+      allow write: if isAdmin();
+    }
+  }
+}

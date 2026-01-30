@@ -7,36 +7,44 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Public read access for products.
+    // Check for an 'admin' custom claim on the user's token
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    // Public can read products, only admins can write.
     match /products/{productId} {
       allow get, list: if true;
-      allow write: if isSignedIn();
+      allow create, update, delete: if isAdmin();
     }
 
-    // Public read access for categories.
+    // Public can read categories, only admins can write.
     match /categories/{categoryId} {
       allow get, list: if true;
-      allow write: if isSignedIn();
+      allow create, update, delete: if isAdmin();
     }
     
-    // Public read for content, admin write
+    // Public can read content, only admins can write.
     match /content/{docId} {
         allow read: if true;
-        allow write: if isSignedIn();
+        allow write: if isAdmin();
     }
 
+    // Public can read settings, only admins can write.
     match /settings/{docId} {
         allow read: if true;
-        allow write: if isSignedIn();
+        allow write: if isAdmin();
     }
 
+    // Users can manage their own user document.
     match /users/{userId} {
       allow read, write: if isSignedIn() && request.auth.uid == userId;
     }
     
+    // Anyone can subscribe to the newsletter, but only admins can manage the list.
     match /newsletter_subscribers/{subscriberId} {
       allow create: if true;
-      allow list, delete: if isSignedIn();
+      allow read, list, delete: if isAdmin();
     }
   }
 }

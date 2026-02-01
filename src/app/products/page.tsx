@@ -1,4 +1,7 @@
 'use client';
+
+export const dynamic = 'force-dynamic';
+
 import { useCollection } from '@/firebase';
 import type { Category } from '@/lib/types';
 import { ProductsPageContent } from './ProductsPageContent';

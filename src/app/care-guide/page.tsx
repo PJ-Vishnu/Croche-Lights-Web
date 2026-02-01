@@ -1,5 +1,7 @@
 'use client';
 
+export const dynamic = 'force-dynamic';
+
 import { useDoc } from '@/firebase';
 import type { CareGuide } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';

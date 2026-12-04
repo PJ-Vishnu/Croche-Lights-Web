@@ -22,7 +22,7 @@ export function useDocBySlug<T extends DocumentData>(collectionPath: string, slu
     const unsubscribe = onSnapshot(q, (snapshot) => {
       if (!snapshot.empty) {
         const doc = snapshot.docs[0];
-        setData({ id: doc.id, ...doc.data() } as T);
+        setData({ id: doc.id, ...doc.data() } as unknown as T);
       } else {
         setData(null);
       }

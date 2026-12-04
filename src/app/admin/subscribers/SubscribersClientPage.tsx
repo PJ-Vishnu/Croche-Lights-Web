@@ -29,7 +29,7 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { useFirestore } from '@/firebase';
-import { collection, query, orderBy, limit, startAfter, endBefore, getDocs, doc, deleteDoc, DocumentData, DocumentSnapshot, limitToLast } from 'firebase/firestore';
+import { collection, query, orderBy, limit, startAfter, endBefore, getDocs, doc, deleteDoc, limitToLast, type DocumentData, type DocumentSnapshot, type Query } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
 import { FirestorePermissionError } from '@/firebase/errors';
@@ -52,7 +52,7 @@ export function SubscribersClientPage() {
     const [firstVisible, setFirstVisible] = useState<DocumentSnapshot<DocumentData> | null>(null);
     const [hasNextPage, setHasNextPage] = useState(false);
 
-    const fetchSubscribers = async (q: any) => {
+    const fetchSubscribers = async (q: Query<DocumentData>) => {
         setLoading(true);
         try {
             const documentSnapshots = await getDocs(q);

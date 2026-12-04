@@ -23,7 +23,7 @@ export function useDoc<T extends DocumentData>(docPath: string) {
       docRef,
       (snapshot) => {
         if (snapshot.exists()) {
-          setData({ id: snapshot.id, ...snapshot.data() } as T);
+          setData({ id: snapshot.id, ...snapshot.data() } as unknown as T);
         } else {
           setData(null);
         }

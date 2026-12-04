@@ -1,7 +1,5 @@
 'use client';
 
-export const dynamic = 'force-dynamic';
-
 import { notFound, useParams } from 'next/navigation';
 import Image from 'next/image';
 import { useDocBySlug } from '@/firebase';

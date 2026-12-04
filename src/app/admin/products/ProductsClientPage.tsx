@@ -31,7 +31,7 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { useFirestore, useStorage } from '@/firebase';
-import { collection, query, orderBy, limit, startAfter, endBefore, getDocs, doc, deleteDoc, DocumentData, DocumentSnapshot, limitToLast } from 'firebase/firestore';
+import { collection, query, orderBy, limit, startAfter, endBefore, getDocs, doc, deleteDoc, limitToLast, type DocumentData, type DocumentSnapshot, type Query } from 'firebase/firestore';
 import { deleteFileByUrl } from '@/firebase/storage';
 import { useToast } from '@/hooks/use-toast';
 import { errorEmitter } from '@/firebase/error-emitter';
@@ -55,7 +55,7 @@ export function ProductsClientPage() {
     const [firstVisible, setFirstVisible] = useState<DocumentSnapshot<DocumentData> | null>(null);
     const [hasNextPage, setHasNextPage] = useState(false);
 
-    const fetchProducts = async (q: any) => {
+    const fetchProducts = async (q: Query<DocumentData>) => {
         setLoading(true);
         try {
             const documentSnapshots = await getDocs(q);

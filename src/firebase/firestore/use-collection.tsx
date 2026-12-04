@@ -31,7 +31,7 @@ export function useCollection<T extends DocumentData>(queryOrPath: string | Quer
     const unsubscribe = onSnapshot(
       query,
       (snapshot) => {
-        const docs = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as T));
+        const docs = snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() } as unknown as T));
         setData(docs);
         setLoading(false);
       },

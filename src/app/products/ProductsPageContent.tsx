@@ -2,14 +2,13 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
-import type { Product, Category } from '@/lib/types';
+import type { Product, Category, PaginatedResponse } from '@/lib/types';
 import { ProductCard } from '@/components/ProductCard';
 import { Animated } from '@/components/Animated';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
-import { collection, query, orderBy, limit, startAfter, getDocs, where, type DocumentSnapshot } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
+import { apiFetch } from '@/lib/api';
 import { Loader2 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -27,61 +26,45 @@ export function ProductsPageContent({ categories }: ProductsPageContentProps) {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
-  const [lastVisible, setLastVisible] = useState<DocumentSnapshot | null>(null);
+  const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const loaderRef = useRef(null);
 
-  const db = useFirestore();
-
-  const fetchProducts = useCallback(async (lastDoc: DocumentSnapshot | null, forCategory: string, forSortBy: string) => {
-    if (!db) return;
-
-    const isInitialLoad = lastDoc === null;
+  const fetchProducts = useCallback(async (pageToLoad: number, forCategory: string, forSortBy: string) => {
+    const isInitialLoad = pageToLoad === 1;
 
     if (isInitialLoad) {
         setLoading(true);
         setProducts([]);
-        setLastVisible(null);
         setHasMore(true);
     } else {
         setLoadingMore(true);
     }
-    
+
     try {
-        let q = query(collection(db, 'products'));
+        const params = new URLSearchParams({
+            page: String(pageToLoad),
+            limit: String(PRODUCTS_PER_PAGE),
+            sort: forSortBy,
+        });
+        if (forCategory !== 'all') params.set('category', forCategory);
 
-        if (forCategory !== 'all') {
-            q = query(q, where('category', '==', forCategory));
-        }
-
-        const [sortField, sortDirection] = forSortBy.split('-');
-        q = query(q, orderBy(sortField, sortDirection as 'asc' | 'desc'));
-        
-        q = query(q, limit(PRODUCTS_PER_PAGE));
-
-        if (lastDoc) {
-            q = query(q, startAfter(lastDoc));
-        }
-
-        const documentSnapshots = await getDocs(q);
-        const newProducts = documentSnapshots.docs.map(doc => ({ id: doc.id, ...doc.data() } as Product));
-        const newLastVisible = documentSnapshots.docs[documentSnapshots.docs.length - 1];
-        
-        setHasMore(newProducts.length === PRODUCTS_PER_PAGE);
-        setLastVisible(newLastVisible || null);
-        setProducts(prev => isInitialLoad ? newProducts : [...prev, ...newProducts]);
-
+        const result = await apiFetch<PaginatedResponse<Product>>(`/api/public/products?${params.toString()}`);
+        setHasMore(result.hasMore);
+        setPage(pageToLoad);
+        setProducts((prev) => isInitialLoad ? result.items : [...prev, ...result.items]);
     } catch (err) {
         console.error("Error fetching products:", err);
+        if (isInitialLoad) setProducts([]);
     } finally {
         setLoading(false);
         setLoadingMore(false);
     }
-  }, [db]);
+  }, []);
 
   // Effect to reset and fetch when filters change
   useEffect(() => {
-    fetchProducts(null, filterCategory, sortBy);
+    fetchProducts(1, filterCategory, sortBy);
   }, [filterCategory, sortBy, fetchProducts]);
 
   // Intersection Observer for loading more
@@ -89,7 +72,7 @@ export function ProductsPageContent({ categories }: ProductsPageContentProps) {
       const observer = new IntersectionObserver(
           (entries) => {
               if (entries[0].isIntersecting && hasMore && !loadingMore && !loading) {
-                  fetchProducts(lastVisible, filterCategory, sortBy);
+                  fetchProducts(page + 1, filterCategory, sortBy);
               }
           },
           { rootMargin: '200px' }
@@ -105,7 +88,7 @@ export function ProductsPageContent({ categories }: ProductsPageContentProps) {
               observer.unobserve(currentLoader);
           }
       };
-  }, [hasMore, loadingMore, loading, lastVisible, filterCategory, sortBy, fetchProducts]);
+  }, [hasMore, loadingMore, loading, page, filterCategory, sortBy, fetchProducts]);
   
   // Set initial category from URL params
   useEffect(() => {

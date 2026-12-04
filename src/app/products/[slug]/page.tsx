@@ -2,7 +2,7 @@
 
 import { notFound, useParams } from 'next/navigation';
 import Image from 'next/image';
-import { useDocBySlug } from '@/firebase';
+import { useApi } from '@/hooks/use-api';
 import { WhatsAppButton } from '@/components/WhatsAppButton';
 import { Animated } from '@/components/Animated';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +14,7 @@ import { ShareButton } from '@/components/ShareButton';
 export default function ProductDetailPage() {
   const params = useParams();
   const slug = typeof params.slug === 'string' ? params.slug : '';
-  const { data: product, loading } = useDocBySlug<Product>('products', slug);
+  const { data: product, loading } = useApi<Product>(slug ? `/api/public/products/${slug}` : null);
 
   if (loading) {
     return (
@@ -57,7 +57,7 @@ export default function ProductDetailPage() {
                     <CarouselItem key={index}>
                         <div className="relative aspect-square">
                             <Image
-                                src={image}
+                                src={image.url}
                                 alt={`${product.name} - Image ${index + 1}`}
                                 fill
                                 className="object-cover"

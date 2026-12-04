@@ -15,7 +15,7 @@ export function ProductCard({ product }: ProductCardProps) {
   }).format(product.price);
 
   const primaryImage = product.images && product.images.length > 0
-    ? product.images[0]
+    ? product.images[0].url
     : 'https://placehold.co/600x400?text=No+Image';
 
   return (

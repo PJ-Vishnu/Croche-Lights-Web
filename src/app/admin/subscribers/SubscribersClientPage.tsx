@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import type { NewsletterSubscriber } from "@/lib/types";
+import type { NewsletterSubscriber, PaginatedResponse } from "@/lib/types";
 import {
     Table,
     TableHeader,
@@ -28,13 +28,10 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { useFirestore } from '@/firebase';
-import { collection, query, orderBy, limit, startAfter, endBefore, getDocs, doc, deleteDoc, limitToLast, type DocumentData, type DocumentSnapshot, type Query } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 import { format } from 'date-fns';
 import { Skeleton } from '@/components/ui/skeleton';
+import { apiFetch } from '@/lib/api';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -42,38 +39,22 @@ export function SubscribersClientPage() {
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [subscriberToDelete, setSubscriberToDelete] = useState<NewsletterSubscriber | null>(null);
-    const db = useFirestore();
     const { toast } = useToast();
 
     const [subscribers, setSubscribers] = useState<NewsletterSubscriber[]>([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
-    const [lastVisible, setLastVisible] = useState<DocumentSnapshot<DocumentData> | null>(null);
-    const [firstVisible, setFirstVisible] = useState<DocumentSnapshot<DocumentData> | null>(null);
     const [hasNextPage, setHasNextPage] = useState(false);
 
-    const fetchSubscribers = async (q: Query<DocumentData>) => {
+    const fetchSubscribers = async (pageToLoad: number) => {
         setLoading(true);
         try {
-            const documentSnapshots = await getDocs(q);
-            const newSubscribers = documentSnapshots.docs.map((doc) => ({ id: doc.id, ...doc.data() } as NewsletterSubscriber));
-            
-            if (newSubscribers.length > 0) {
-                setSubscribers(newSubscribers);
-                setFirstVisible(documentSnapshots.docs[0]);
-                const newLastVisible = documentSnapshots.docs[documentSnapshots.docs.length - 1];
-                setLastVisible(newLastVisible);
-
-                const nextQuery = query(collection(db, 'newsletter_subscribers'), orderBy('subscribedAt', 'desc'), startAfter(newLastVisible), limit(1));
-                const nextSnapshot = await getDocs(nextQuery);
-                setHasNextPage(!nextSnapshot.empty);
-            } else {
-                 if (page > 1) {
-                    setHasNextPage(false);
-                 } else {
-                    setSubscribers([]);
-                 }
-            }
+            const result = await apiFetch<PaginatedResponse<NewsletterSubscriber>>(
+                `/api/admin/subscribers?page=${pageToLoad}&limit=${ITEMS_PER_PAGE}`
+            );
+            setSubscribers(result.items);
+            setHasNextPage(result.hasMore);
+            setPage(pageToLoad);
         } catch (error) {
             console.error("Error fetching subscribers: ", error);
             toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch subscribers.' });
@@ -82,46 +63,36 @@ export function SubscribersClientPage() {
         }
     };
 
-     useEffect(() => {
-        const q = query(collection(db, 'newsletter_subscribers'), orderBy('subscribedAt', 'desc'), limit(ITEMS_PER_PAGE));
-        fetchSubscribers(q);
+    useEffect(() => {
+        fetchSubscribers(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const nextPage = () => {
-        if (!lastVisible) return;
-        const q = query(collection(db, 'newsletter_subscribers'), orderBy('subscribedAt', 'desc'), startAfter(lastVisible), limit(ITEMS_PER_PAGE));
-        fetchSubscribers(q);
-        setPage(prev => prev + 1);
+        if (hasNextPage) fetchSubscribers(page + 1);
     };
 
     const prevPage = () => {
-        if (!firstVisible) return;
-        const q = query(collection(db, 'newsletter_subscribers'), orderBy('subscribedAt', 'desc'), endBefore(firstVisible), limitToLast(ITEMS_PER_PAGE));
-        fetchSubscribers(q);
-        setPage(prev => prev - 1);
+        if (page > 1) fetchSubscribers(page - 1);
     };
 
     const handleDelete = async () => {
         if (!subscriberToDelete) return;
 
         setIsDeleting(true);
-        const subscriberRef = doc(db, 'newsletter_subscribers', subscriberToDelete.id);
-        
         try {
-            await deleteDoc(subscriberRef)
+            await apiFetch(`/api/admin/subscribers/${subscriberToDelete.id}`, { method: 'DELETE' });
             toast({
                 title: 'Subscriber Deleted',
                 description: `The email "${subscriberToDelete.email}" has been removed.`,
             });
-            const q = query(collection(db, 'newsletter_subscribers'), orderBy('subscribedAt', 'desc'), limit(ITEMS_PER_PAGE));
-            fetchSubscribers(q);
-            setPage(1);
+            fetchSubscribers(1);
         } catch (error) {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: subscriberRef.path,
-                operation: 'delete',
-            }, error as Error));
+            toast({
+                variant: 'destructive',
+                title: 'Delete failed',
+                description: error instanceof Error ? error.message : 'The subscriber could not be deleted.',
+            });
         } finally {
             setIsDeleting(false);
             setShowDeleteDialog(false);
@@ -132,7 +103,7 @@ export function SubscribersClientPage() {
     const formatDate = (timestamp: any) => {
         if (!timestamp) return 'N/A';
         try {
-            return format(timestamp.toDate(), 'PPP');
+            return format(new Date(timestamp), 'PPP');
         } catch (error) {
             return 'Invalid Date';
         }

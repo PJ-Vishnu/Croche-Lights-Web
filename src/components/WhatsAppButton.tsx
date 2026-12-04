@@ -2,7 +2,7 @@
 
 import { Button } from './ui/button';
 import { MessageCircle, Loader2 } from 'lucide-react';
-import { useSettings } from '@/firebase';
+import { useSettings } from '@/hooks/use-settings';
 
 type WhatsAppButtonProps = {
   productName: string;

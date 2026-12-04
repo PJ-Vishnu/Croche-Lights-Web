@@ -1,5 +1,5 @@
 'use client';
-import { useDocBySlug } from "@/firebase";
+import { useApi } from "@/hooks/use-api";
 import { notFound, useParams } from "next/navigation";
 import { CategoryForm } from "../../../CategoryForm";
 import type { Category } from "@/lib/types";
@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function EditCategoryPage() {
     const params = useParams();
     const slug = typeof params.slug === 'string' ? params.slug : '';
-    const { data: category, loading } = useDocBySlug<Category>('categories', slug);
+    const { data: category, loading } = useApi<Category>(slug ? `/api/public/categories/${slug}` : null);
     
     if (loading) {
         return (

@@ -1,169 +1,149 @@
 {
-  "entities": {
-    "Product": {
-      "title": "Product",
-      "description": "An item available for sale.",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string", "description": "The name of the product." },
-        "slug": { "type": "string", "description": "URL-friendly identifier for the product." },
-        "description": { "type": "string", "description": "A detailed description of the product." },
-        "price": { "type": "number", "description": "The price of the product." },
-        "category": { "type": "string", "description": "The category slug the product belongs to." },
-        "images": {
-          "type": "array",
-          "items": { "type": "string", "format": "uri" },
-          "description": "A list of URLs for the product images (up to 4)."
+  "backend": {
+    "database": "MongoDB",
+    "mediaStorage": "Cloudinary",
+    "authentication": "JWT in an HttpOnly cookie"
+  },
+  "collections": {
+    "products": {
+      "indexes": [
+        {
+          "slug": 1,
+          "unique": true
+        }
+      ],
+      "shape": {
+        "name": "string",
+        "slug": "string",
+        "description": "string",
+        "price": "number",
+        "category": "category slug",
+        "images": [
+          {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "format": "uri"
+              },
+              "publicId": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "url",
+              "publicId"
+            ]
+          }
+        ],
+        "featured": "boolean",
+        "views": "number",
+        "createdAt": "date",
+        "updatedAt": "date"
+      }
+    },
+    "categories": {
+      "indexes": [
+        {
+          "slug": 1,
+          "unique": true
+        }
+      ],
+      "shape": {
+        "name": "string",
+        "slug": "string",
+        "featured": "boolean",
+        "featuredImage": {
+          "type": "object",
+          "properties": {
+            "url": {
+              "type": "string",
+              "format": "uri"
+            },
+            "publicId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "url",
+            "publicId"
+          ]
         },
-        "featured": { "type": "boolean", "description": "Whether the product is featured on the homepage." },
-        "views": { "type": "number", "description": "Number of times the product has been viewed." }
-      },
-      "required": ["name", "slug", "description", "price", "category", "images"]
-    },
-    "Category": {
-      "title": "Category",
-      "description": "A category for products.",
-      "type": "object",
-      "properties": {
-        "name": { "type": "string", "description": "The name of the category." },
-        "slug": { "type": "string", "description": "URL-friendly identifier for the category." },
-        "featured": { "type": "boolean", "description": "Whether the category is featured on the homepage." },
-        "featuredImage": { "type": "string", "format": "uri", "description": "The URL of the category's featured image." }
-      },
-      "required": ["name", "slug"]
-    },
-    "Setting": {
-        "title": "Setting",
-        "description": "Application settings.",
-        "type": "object",
-        "properties": {
-            "whatsappNumber": { "type": "string", "description": "The WhatsApp number for contact." }
-        }
-    },
-    "User": {
-      "title": "User",
-      "description": "An administrator user.",
-      "type": "object",
-      "properties": {
-        "email": { "type": "string", "format": "email", "description": "The user's email address." }
+        "createdAt": "date",
+        "updatedAt": "date"
       }
     },
-    "HomePageHero": {
-      "title": "Homepage Hero Section Content",
-      "description": "Content for the hero section of the homepage.",
-      "type": "object",
-      "properties": {
-        "badge": { "type": "string", "description": "The text for the small badge." },
-        "heading": { "type": "string", "description": "The main heading. Use double curly braces for highlighted text, e.g. Handcrafted {{Warmth}} for Your Home." },
-        "subheading": { "type": "string", "description": "The paragraph below the main heading." },
-        "primaryCta": { "type": "string", "description": "Text for the primary call-to-action button." },
-        "image": { "type": "string", "format": "uri", "description": "URL for the main hero image." }
+    "admin_users": {
+      "indexes": [
+        {
+          "email": 1,
+          "unique": true
+        }
+      ],
+      "shape": {
+        "email": "string",
+        "passwordHash": "string",
+        "createdAt": "date",
+        "updatedAt": "date"
       }
     },
-    "HomePageSustainability": {
-        "title": "Homepage Sustainability Section Content",
-        "description": "Content for the sustainability section of the homepage.",
-        "type": "object",
-        "properties": {
-            "heading": { "type": "string", "description": "The main heading for the section." },
-            "feature1_title": { "type": "string" },
-            "feature1_description": { "type": "string" },
-            "feature2_title": { "type": "string" },
-            "feature2_description": { "type": "string" },
-            "feature3_title": { "type": "string" },
-            "feature3_description": { "type": "string" }
+    "newsletter_subscribers": {
+      "indexes": [
+        {
+          "email": 1,
+          "unique": true
         }
-    },
-    "HomePageNewsletter": {
-        "title": "Homepage Newsletter Section Content",
-        "description": "Content for the newsletter signup section of the homepage.",
-        "type": "object",
-        "properties": {
-            "heading": { "type": "string", "description": "The heading for the section." },
-            "subheading": { "type": "string", "description": "The paragraph below the heading." },
-            "cta": { "type": "string", "description": "Text for the call-to-action button." },
-            "showNewsletter": { "type": "boolean", "description": "Whether to show the newsletter section on the homepage." }
-        }
-    },
-    "CareGuide": {
-      "title": "Care Guide Content",
-      "description": "Content for the Care Guide page.",
-      "type": "object",
-      "properties": {
-        "title": { "type": "string", "description": "The title of the care guide." },
-        "content": { "type": "string", "description": "The main content of the care guide, can support markdown." }
+      ],
+      "shape": {
+        "email": "string",
+        "subscribedAt": "date",
+        "createdAt": "date"
       }
     },
-    "NewsletterSubscriber": {
-      "title": "Newsletter Subscriber",
-      "description": "A user who has subscribed to the newsletter.",
-      "type": "object",
-      "properties": {
-        "email": { "type": "string", "format": "email", "description": "The subscriber's email address." },
-        "subscribedAt": { "type": "string", "format": "date-time", "description": "The date and time the user subscribed." }
-      },
-      "required": ["email", "subscribedAt"]
+    "content": {
+      "documentIds": [
+        "homepage_hero",
+        "homepage_sustainability",
+        "homepage_newsletter",
+        "care_guide",
+        "footer"
+      ],
+      "description": "Singleton editable site content documents."
     },
-    "FooterContent": {
-      "title": "Footer Content",
-      "description": "Content for the website footer.",
-      "type": "object",
-      "properties": {
-        "description": { "type": "string", "description": "The short description under the logo." },
-        "address": { "type": "string", "description": "The studio address, use <br/> for line breaks." },
-        "email": { "type": "string", "format": "email", "description": "The contact email address." },
-        "facebookUrl": { "type": "string", "format": "uri" },
-        "instagramUrl": { "type": "string", "format": "uri" },
-        "threadsUrl": { "type": "string", "format": "uri" },
-        "twitterUrl": { "type": "string", "format": "uri" },
-        "whatsappUrl": { "type": "string", "format": "uri" },
-        "pinterestUrl": { "type": "string", "format": "uri" }
+    "settings": {
+      "documentIds": [
+        "contact"
+      ],
+      "shape": {
+        "whatsappNumber": "string"
       }
     }
   },
-  "auth": {
-    "providers": ["password"]
-  },
-  "firestore": {
-    "/products/{productId}": {
-      "schema": { "$ref": "#/entities/Product" },
-      "description": "Collection of products."
-    },
-    "/categories/{categoryId}": {
-      "schema": { "$ref": "#/entities/Category" },
-      "description": "Collection of product categories."
-    },
-    "/settings/contact": {
-      "schema": { "$ref": "#/entities/Setting" },
-      "description": "Contact settings for the application."
-    },
-    "/users/{userId}": {
-      "schema": { "$ref": "#/entities/User" },
-      "description": "Users of the application."
-    },
-    "/content/homepage_hero": {
-      "schema": { "$ref": "#/entities/HomePageHero" },
-      "description": "Content for the homepage hero section."
-    },
-    "/content/homepage_sustainability": {
-      "schema": { "$ref": "#/entities/HomePageSustainability" },
-      "description": "Content for the homepage sustainability section."
-    },
-    "/content/homepage_newsletter": {
-      "schema": { "$ref": "#/entities/HomePageNewsletter" },
-      "description": "Content for the homepage newsletter section."
-    },
-    "/content/care_guide": {
-      "schema": { "$ref": "#/entities/CareGuide" },
-      "description": "Content for the care guide page."
-    },
-    "/newsletter_subscribers/{subscriberId}": {
-      "schema": { "$ref": "#/entities/NewsletterSubscriber" },
-      "description": "Collection of newsletter subscribers."
-    },
-    "/content/footer": {
-        "schema": { "$ref": "#/entities/FooterContent" },
-        "description": "Content for the site footer."
-    }
+  "api": {
+    "public": [
+      "GET /api/public/products",
+      "GET /api/public/products/[slug]",
+      "GET /api/public/categories",
+      "GET /api/public/categories/[slug]",
+      "GET /api/public/content/[key]",
+      "GET /api/public/settings/contact",
+      "POST /api/public/newsletter"
+    ],
+    "admin": [
+      "POST /api/auth/login",
+      "POST /api/auth/logout",
+      "GET /api/auth/me",
+      "POST /api/auth/change-password",
+      "POST /api/admin/products",
+      "PUT/DELETE /api/admin/products/[slug]",
+      "POST /api/admin/categories",
+      "PUT/DELETE /api/admin/categories/[slug]",
+      "PUT /api/admin/content/[key]",
+      "PUT /api/admin/settings/contact",
+      "GET /api/admin/subscribers",
+      "DELETE /api/admin/subscribers/[id]",
+      "POST /api/admin/uploads/signature",
+      "POST /api/admin/uploads/delete"
+    ]
   }
 }

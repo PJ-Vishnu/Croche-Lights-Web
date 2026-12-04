@@ -1,8 +1,7 @@
 'use client';
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { signInWithEmailAndPassword } from 'firebase/auth';
-import { useAuth } from '@/firebase';
+
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,27 +9,29 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { useToast } from '@/hooks/use-toast';
 import { Logo } from '@/components/Logo';
 import { Loader2 } from 'lucide-react';
+import { useAuth } from '@/auth/client';
 
-export default function LoginPage() {
-  const [email, setEmail] = useState('admin@example.com');
-  const [password, setPassword] = useState('password');
+function LoginForm() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
-  const auth = useAuth();
+  const searchParams = useSearchParams();
+  const { login } = useAuth();
   const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      await signInWithEmailAndPassword(auth, email, password);
-      router.push('/admin');
-    } catch (error: any) {
-      console.error('Failed to sign in', error);
+      await login(email, password);
+      const redirect = searchParams.get('redirect');
+      router.push(redirect?.startsWith('/admin') ? redirect : '/admin');
+    } catch (error) {
       toast({
         variant: 'destructive',
         title: 'Login Failed',
-        description: error.message || 'Please check your credentials and try again.',
+        description: error instanceof Error ? error.message : 'Please check your credentials and try again.',
       });
       setIsSubmitting(false);
     }
@@ -40,15 +41,11 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-muted/40 p-4">
       <Card className="w-full max-w-sm">
         <CardHeader className="text-center">
-            <div className="mx-auto mb-4 w-fit">
-                <Logo />
-            </div>
+          <div className="mx-auto mb-4 w-fit">
+            <Logo />
+          </div>
           <CardTitle>Admin Login</CardTitle>
-          <CardDescription>
-            Enter your credentials to access the dashboard.
-            <br />
-            <small className="text-xs text-muted-foreground">Default: admin@example.com / password</small>
-          </CardDescription>
+          <CardDescription>Enter your credentials to access the dashboard.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -83,5 +80,13 @@ export default function LoginPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-muted/40 p-4"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>}>
+      <LoginForm />
+    </Suspense>
   );
 }

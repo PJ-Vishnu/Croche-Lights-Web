@@ -3,7 +3,7 @@ import { Toaster } from '@/components/ui/toaster';
 import './globals.css';
 import { cn } from '@/lib/utils';
 import { ConditionalLayout } from '@/components/layout/ConditionalLayout';
-import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { AuthProvider } from '@/auth/client';
 
 export const metadata: Metadata = {
   title: 'croche.lights',
@@ -23,11 +23,11 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
       </head>
       <body className={cn("font-body antialiased")}>
-        <FirebaseClientProvider>
+        <AuthProvider>
           <ConditionalLayout>
             {children}
           </ConditionalLayout>
-        </FirebaseClientProvider>
+        </AuthProvider>
         <Toaster />
       </body>
     </html>

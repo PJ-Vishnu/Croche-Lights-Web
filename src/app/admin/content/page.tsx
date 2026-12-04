@@ -17,12 +17,10 @@ import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast'
-import { useDoc, useFirestore, useStorage } from '@/firebase'
+import { useContent } from '@/hooks/use-api'
+import { apiFetch } from '@/lib/api'
+import { uploadImageToCloudinary } from '@/lib/cloudinary-upload'
 import { Loader2 } from 'lucide-react'
-import { doc, setDoc } from 'firebase/firestore'
-import { uploadFile, deleteFileByUrl } from '@/firebase/storage'
-import { errorEmitter } from '@/firebase/error-emitter'
-import { FirestorePermissionError } from '@/firebase/errors'
 import type {
   HomePageHero,
   HomePageSustainability,
@@ -46,40 +44,38 @@ const SkeletonLoader = () => (
 
 export default function AdminContentPage() {
     const { toast } = useToast();
-    const db = useFirestore();
-    const storage = useStorage();
 
     // Hero Section State
-    const { data: heroData, loading: heroLoading } = useDoc<HomePageHero>('content/homepage_hero');
+    const { data: heroData, loading: heroLoading } = useContent<HomePageHero>('homepage_hero');
     const [heroFormData, setHeroFormData] = useState<Partial<HomePageHero>>({});
     const [heroImageFile, setHeroImageFile] = useState<File | null>(null);
     const [heroImagePreview, setHeroImagePreview] = useState<string | null>(null);
     const [isHeroSubmitting, setIsHeroSubmitting] = useState(false);
 
     // Sustainability Section State
-    const { data: sustainData, loading: sustainLoading } = useDoc<HomePageSustainability>('content/homepage_sustainability');
+    const { data: sustainData, loading: sustainLoading } = useContent<HomePageSustainability>('homepage_sustainability');
     const [sustainFormData, setSustainFormData] = useState<Partial<HomePageSustainability>>({});
     const [isSustainSubmitting, setIsSustainSubmitting] = useState(false);
 
     // Newsletter Section State
-    const { data: newsletterData, loading: newsletterLoading } = useDoc<HomePageNewsletter>('content/homepage_newsletter');
+    const { data: newsletterData, loading: newsletterLoading } = useContent<HomePageNewsletter>('homepage_newsletter');
     const [newsletterFormData, setNewsletterFormData] = useState<Partial<HomePageNewsletter>>({});
     const [isNewsletterSubmitting, setIsNewsletterSubmitting] = useState(false);
 
     // Care Guide Section State
-    const { data: careGuideData, loading: careGuideLoading } = useDoc<CareGuide>('content/care_guide');
+    const { data: careGuideData, loading: careGuideLoading } = useContent<CareGuide>('care_guide');
     const [careGuideFormData, setCareGuideFormData] = useState<Partial<CareGuide>>({});
     const [isCareGuideSubmitting, setIsCareGuideSubmitting] = useState(false);
 
     // Footer Section State
-    const { data: footerData, loading: footerLoading } = useDoc<FooterContent>('content/footer');
+    const { data: footerData, loading: footerLoading } = useContent<FooterContent>('footer');
     const [footerFormData, setFooterFormData] = useState<Partial<FooterContent>>({});
     const [isFooterSubmitting, setIsFooterSubmitting] = useState(false);
 
     useEffect(() => {
         if (heroData) {
             setHeroFormData(heroData);
-            setHeroImagePreview(heroData.image || null);
+            setHeroImagePreview(heroData.image?.url || null);
         }
     }, [heroData]);
 
@@ -91,7 +87,7 @@ export default function AdminContentPage() {
         if (newsletterData) {
             setNewsletterFormData(newsletterData);
         } else if (!newsletterLoading) {
-            // Set default value if no data exists in Firestore
+            // Set default value if no data exists in MongoDB
             setNewsletterFormData({ showNewsletter: true });
         }
     }, [newsletterData, newsletterLoading]);
@@ -104,40 +100,34 @@ export default function AdminContentPage() {
         if (footerData) setFooterFormData(footerData);
     }, [footerData]);
 
+    const saveContent = async (key: string, data: unknown, title: string, description: string) => {
+        await apiFetch(`/api/admin/content/${key}`, {
+            method: 'PUT',
+            body: JSON.stringify(data),
+        });
+        toast({ title, description });
+    };
+
+    const saveErrorToast = (error: unknown) => {
+        toast({
+            variant: 'destructive',
+            title: 'Save failed',
+            description: error instanceof Error ? error.message : 'The content could not be saved.',
+        });
+    };
+
     const handleHeroSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsHeroSubmitting(true);
-        const contentRef = doc(db, 'content/homepage_hero');
-        let dataToSave = { ...heroFormData };
-
         try {
-            let imageUrl = heroData?.image;
-            if (heroImageFile) {
-                if (imageUrl) {
-                    await deleteFileByUrl(storage, imageUrl).catch(e => console.warn("Could not delete old image", e));
-                }
-                const imagePath = `content/hero_image/${heroImageFile.name}`;
-                imageUrl = await uploadFile(storage, heroImageFile, imagePath);
-                dataToSave.image = imageUrl;
-            }
-
-            await setDoc(contentRef, dataToSave, { merge: true });
-            toast({ title: "Hero Content Saved", description: "Your homepage has been updated." });
+            const image = heroImageFile
+                ? await uploadImageToCloudinary(heroImageFile, 'content')
+                : heroFormData.image || heroData?.image || null;
+            const dataToSave = { ...heroFormData, image };
+            await saveContent('homepage_hero', dataToSave, 'Hero Content Saved', 'Your homepage has been updated.');
+            setHeroFormData(dataToSave);
         } catch (error) {
-            const firebaseError = error as any;
-             if (firebaseError.code?.includes('storage')) {
-                toast({
-                    variant: 'destructive',
-                    title: 'Image Upload Failed',
-                    description: 'Please ensure Firebase Storage is enabled and its security rules are correctly configured for the `content/` path.'
-                });
-            } else {
-                errorEmitter.emit('permission-error', new FirestorePermissionError({
-                    path: contentRef.path,
-                    operation: 'update',
-                    requestResourceData: dataToSave
-                }, error as Error));
-            }
+            saveErrorToast(error);
         } finally {
             setIsHeroSubmitting(false);
             setHeroImageFile(null);
@@ -147,16 +137,10 @@ export default function AdminContentPage() {
     const handleSustainSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsSustainSubmitting(true);
-        const contentRef = doc(db, 'content/homepage_sustainability');
         try {
-            await setDoc(contentRef, sustainFormData, { merge: true });
-            toast({ title: "Sustainability Content Saved", description: "Your homepage has been updated." });
+            await saveContent('homepage_sustainability', sustainFormData, 'Sustainability Content Saved', 'Your homepage has been updated.');
         } catch (error) {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: contentRef.path,
-                operation: 'update',
-                requestResourceData: sustainFormData
-            }, error as Error));
+            saveErrorToast(error);
         } finally {
             setIsSustainSubmitting(false);
         }
@@ -165,20 +149,14 @@ export default function AdminContentPage() {
     const handleNewsletterSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsNewsletterSubmitting(true);
-        const contentRef = doc(db, 'content/homepage_newsletter');
         try {
             const dataToSave = {
                 ...newsletterFormData,
                 showNewsletter: newsletterFormData.showNewsletter ?? false,
-            }
-            await setDoc(contentRef, dataToSave, { merge: true });
-            toast({ title: "Newsletter Content Saved", description: "Your homepage has been updated." });
+            };
+            await saveContent('homepage_newsletter', dataToSave, 'Newsletter Content Saved', 'Your homepage has been updated.');
         } catch (error) {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: contentRef.path,
-                operation: 'update',
-                requestResourceData: newsletterFormData
-            }, error as Error));
+            saveErrorToast(error);
         } finally {
             setIsNewsletterSubmitting(false);
         }
@@ -187,16 +165,10 @@ export default function AdminContentPage() {
     const handleCareGuideSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsCareGuideSubmitting(true);
-        const contentRef = doc(db, 'content/care_guide');
         try {
-            await setDoc(contentRef, careGuideFormData, { merge: true });
-            toast({ title: "Care Guide Saved", description: "Your care guide page has been updated." });
+            await saveContent('care_guide', careGuideFormData, 'Care Guide Saved', 'Your care guide page has been updated.');
         } catch (error) {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: contentRef.path,
-                operation: 'update',
-                requestResourceData: careGuideFormData
-            }, error as Error));
+            saveErrorToast(error);
         } finally {
             setIsCareGuideSubmitting(false);
         }
@@ -205,16 +177,10 @@ export default function AdminContentPage() {
     const handleFooterSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setIsFooterSubmitting(true);
-        const contentRef = doc(db, 'content/footer');
         try {
-            await setDoc(contentRef, footerFormData, { merge: true });
-            toast({ title: "Footer Content Saved", description: "Your site footer has been updated." });
+            await saveContent('footer', footerFormData, 'Footer Content Saved', 'Your site footer has been updated.');
         } catch (error) {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: contentRef.path,
-                operation: 'update',
-                requestResourceData: footerFormData
-            }, error as Error));
+            saveErrorToast(error);
         } finally {
             setIsFooterSubmitting(false);
         }

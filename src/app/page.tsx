@@ -6,14 +6,13 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight, Leaf, HandHeart, Package, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Animated } from '@/components/Animated';
-import { useCollection, useDoc } from '@/firebase';
-import { collection, query, where, addDoc, serverTimestamp } from 'firebase/firestore';
-import { useFirestore } from '@/firebase';
-import { Product, Category, HomePageHero, HomePageSustainability, HomePageNewsletter } from '@/lib/types';
+import { useApi, useContent } from '@/hooks/use-api';
+import { apiFetch } from '@/lib/api';
+import { Product, Category, HomePageHero, HomePageSustainability, HomePageNewsletter, PaginatedResponse } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '@/components/ui/carousel';
 import { ProductCard } from '@/components/ProductCard';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 
 
@@ -31,26 +30,21 @@ const parseHighlightedText = (text: string | undefined) => {
 
 
 export default function Home() {
-  const db = useFirestore();
-  const featuredProductsQuery = useMemo(
-    () => db ? query(collection(db, 'products'), where('featured', '==', true)) : null,
-    [db]
-  );
-  const { data: featuredProducts, loading: productsLoading } = useCollection<Product>(featuredProductsQuery);
-  
-  const featuredCategoriesQuery = useMemo(
-    () => db ? query(collection(db, 'categories'), where('featured', '==', true)) : null,
-    [db]
-  );
-  const { data: featuredCategories, loading: categoriesLoading } = useCollection<Category>(featuredCategoriesQuery);
+  const { data: featuredProductsResponse, loading: productsLoading } =
+    useApi<PaginatedResponse<Product>>('/api/public/products?featured=true&limit=100');
+  const featuredProducts = featuredProductsResponse?.items || [];
 
-  const { data: heroContent, loading: heroLoading } = useDoc<HomePageHero>('content/homepage_hero');
-  const { data: sustainContent, loading: sustainLoading } = useDoc<HomePageSustainability>('content/homepage_sustainability');
-  const { data: newsletterContent, loading: newsletterLoading } = useDoc<HomePageNewsletter>('content/homepage_newsletter');
+  const { data: featuredCategoriesResponse, loading: categoriesLoading } =
+    useApi<PaginatedResponse<Category>>('/api/public/categories?featured=true&limit=100');
+  const featuredCategories = featuredCategoriesResponse?.items || [];
+
+  const { data: heroContent, loading: heroLoading } = useContent<HomePageHero>('homepage_hero');
+  const { data: sustainContent, loading: sustainLoading } = useContent<HomePageSustainability>('homepage_sustainability');
+  const { data: newsletterContent, loading: newsletterLoading } = useContent<HomePageNewsletter>('homepage_newsletter');
 
   const loading = productsLoading || categoriesLoading || heroLoading || sustainLoading || newsletterLoading;
 
-  const heroImage = heroContent?.image || 'https://picsum.photos/seed/1/800/600';
+  const heroImage = heroContent?.image?.url || 'https://picsum.photos/seed/1/800/600';
   
   const { toast } = useToast();
   const [newsletterEmail, setNewsletterEmail] = useState('');
@@ -64,16 +58,18 @@ export default function Home() {
     }
     setIsSubscribing(true);
     try {
-      if (!db) throw new Error("Firestore not initialized");
-      await addDoc(collection(db, 'newsletter_subscribers'), {
-        email: newsletterEmail,
-        subscribedAt: serverTimestamp(),
+      await apiFetch('/api/public/newsletter', {
+        method: 'POST',
+        body: JSON.stringify({ email: newsletterEmail }),
       });
       toast({ title: 'Subscribed!', description: "Thanks for joining our cozy circle." });
       setNewsletterEmail('');
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Something went wrong', description: 'Could not subscribe. Please try again.' });
-      console.error("Newsletter subscription error:", error);
+      toast({
+        variant: 'destructive',
+        title: 'Something went wrong',
+        description: error instanceof Error ? error.message : 'Could not subscribe. Please try again.',
+      });
     } finally {
       setIsSubscribing(false);
     }
@@ -141,7 +137,7 @@ export default function Home() {
                       <div className="aspect-square w-full relative overflow-hidden rounded-2xl">
                         {category.featuredImage && (
                           <Image
-                            src={category.featuredImage}
+                            src={category.featuredImage.url}
                             alt={category.name}
                             fill
                             className="object-cover transition-transform duration-300 ease-in-out group-hover:scale-105"

@@ -17,19 +17,14 @@ import {
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { ArrowUpRight, Loader2 } from 'lucide-react';
-import { useCollection, useFirestore } from '@/firebase';
-import type { Product } from '@/lib/types';
-import { collection, query, orderBy, limit } from 'firebase/firestore';
+import { useApi } from '@/hooks/use-api';
+import type { PaginatedResponse, Product } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useMemo } from 'react';
 
 export default function AdminPage() {
-  const db = useFirestore();
-  const mostViewedQuery = useMemo(
-    () => query(collection(db, 'products'), orderBy('views', 'desc'), limit(5)),
-    [db]
-  );
-  const { data: mostViewedProducts, loading } = useCollection<Product>(mostViewedQuery);
+  const { data: productsResponse, loading } =
+    useApi<PaginatedResponse<Product>>('/api/public/products?sort=views-desc&limit=5');
+  const mostViewedProducts = productsResponse?.items || [];
 
   return (
     <div>

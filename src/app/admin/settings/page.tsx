@@ -5,20 +5,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { useSettings, useFirestore, useAuth, useUser } from "@/firebase";
+import { useSettings } from "@/hooks/use-settings";
+import { apiFetch } from "@/lib/api";
 import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
-import { doc, setDoc } from "firebase/firestore";
-import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
-import { errorEmitter } from "@/firebase/error-emitter";
-import { FirestorePermissionError } from "@/firebase/errors";
 
 export default function AdminSettingsPage() {
     const { toast } = useToast();
     const { settings, loading } = useSettings();
-    const db = useFirestore();
-    const auth = useAuth();
-    const { user } = useUser();
     const [isContactSubmitting, setIsContactSubmitting] = useState(false);
     const [isCredentialsSubmitting, setIsCredentialsSubmitting] = useState(false);
     const [whatsappNumber, setWhatsappNumber] = useState(settings?.whatsappNumber || '');
@@ -29,43 +23,37 @@ export default function AdminSettingsPage() {
         }
     }, [settings]);
 
-    const handleContactSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    const handleContactSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setIsContactSubmitting(true);
-
-        const settingsRef = doc(db, 'settings', 'contact');
-        setDoc(settingsRef, { whatsappNumber })
-            .then(() => {
-                toast({
-                    title: "Settings Saved",
-                    description: "Your WhatsApp number has been updated.",
-                });
-            })
-            .catch(error => {
-                errorEmitter.emit('permission-error', new FirestorePermissionError({
-                    path: settingsRef.path,
-                    operation: 'update',
-                    requestResourceData: { whatsappNumber }
-                }, error));
-            })
-            .finally(() => {
-                setIsContactSubmitting(false);
+        try {
+            await apiFetch('/api/admin/settings/contact', {
+                method: 'PUT',
+                body: JSON.stringify({ whatsappNumber }),
             });
+            toast({
+                title: "Settings Saved",
+                description: "Your WhatsApp number has been updated.",
+            });
+        } catch (error) {
+            toast({
+                variant: "destructive",
+                title: "Error saving settings",
+                description: error instanceof Error ? error.message : "The settings could not be saved.",
+            });
+        } finally {
+            setIsContactSubmitting(false);
+        }
     }
 
     const handleCredentialsSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setIsCredentialsSubmitting(true);
-        const formData = new FormData(event.currentTarget);
+        const form = event.currentTarget;
+        const formData = new FormData(form);
         const currentPassword = formData.get('current-password') as string;
         const newPassword = formData.get('new-password') as string;
         const confirmPassword = formData.get('confirm-password') as string;
-
-        if (!user) {
-             toast({ variant: "destructive", title: "Error", description: "You must be logged in." });
-             setIsCredentialsSubmitting(false);
-             return;
-        }
 
         if (newPassword !== confirmPassword) {
             toast({ variant: "destructive", title: "Error", description: "New passwords do not match." });
@@ -74,21 +62,20 @@ export default function AdminSettingsPage() {
         }
 
         try {
-            if (user.email) {
-                const credential = EmailAuthProvider.credential(user.email, currentPassword);
-                await reauthenticateWithCredential(user, credential);
-                await updatePassword(user, newPassword);
-                toast({
-                    title: "Credentials Updated",
-                    description: "Your password has been changed successfully.",
-                });
-                 (event.target as HTMLFormElement).reset();
-            }
-        } catch (error: any) {
+            await apiFetch('/api/auth/change-password', {
+                method: 'POST',
+                body: JSON.stringify({ currentPassword, newPassword }),
+            });
+            toast({
+                title: "Credentials Updated",
+                description: "Your password has been changed successfully.",
+            });
+            form.reset();
+        } catch (error) {
              toast({
                 variant: "destructive",
                 title: "Error updating password",
-                description: error.message || "Please check your current password and try again.",
+                description: error instanceof Error ? error.message : "Please check your current password and try again.",
             });
         } finally {
             setIsCredentialsSubmitting(false);

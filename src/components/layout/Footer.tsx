@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { Logo } from '../Logo';
-import { useDoc } from '@/firebase';
+import { useContent } from '@/hooks/use-api';
 import type { FooterContent } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -15,7 +15,7 @@ const socialIconMap = {
 };
 
 export function Footer() {
-  const { data: footerContent, loading } = useDoc<FooterContent>('content/footer');
+  const { data: footerContent, loading } = useContent<FooterContent>('footer');
 
   const socialLinks = [
     { name: 'Facebook', href: footerContent?.facebookUrl || '#' },

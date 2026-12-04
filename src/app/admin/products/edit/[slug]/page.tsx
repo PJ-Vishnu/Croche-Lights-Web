@@ -1,5 +1,5 @@
 'use client';
-import { useDocBySlug } from "@/firebase";
+import { useApi } from "@/hooks/use-api";
 import { notFound, useParams } from "next/navigation";
 import { ProductForm } from "../../../ProductForm";
 import type { Product } from "@/lib/types";
@@ -8,7 +8,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function EditProductPage() {
     const params = useParams();
     const slug = typeof params.slug === 'string' ? params.slug : '';
-    const { data: product, loading } = useDocBySlug<Product>('products', slug);
+    const { data: product, loading } = useApi<Product>(slug ? `/api/public/products/${slug}` : null);
 
     if (loading) {
         return (

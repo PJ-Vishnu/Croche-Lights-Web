@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import type { Category } from "@/lib/types";
+import type { Category, PaginatedResponse } from "@/lib/types";
 import {
     Table,
     TableHeader,
@@ -29,13 +29,10 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { useFirestore } from '@/firebase';
-import { collection, query, orderBy, limit, startAfter, endBefore, getDocs, doc, deleteDoc, limitToLast, type DocumentData, type DocumentSnapshot, type Query } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { apiFetch } from '@/lib/api';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -43,38 +40,22 @@ export function CategoriesClientPage() {
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
-    const db = useFirestore();
     const { toast } = useToast();
 
     const [categories, setCategories] = useState<Category[]>([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
-    const [lastVisible, setLastVisible] = useState<DocumentSnapshot<DocumentData> | null>(null);
-    const [firstVisible, setFirstVisible] = useState<DocumentSnapshot<DocumentData> | null>(null);
     const [hasNextPage, setHasNextPage] = useState(false);
 
-    const fetchCategories = async (q: Query<DocumentData>) => {
+    const fetchCategories = async (pageToLoad: number) => {
         setLoading(true);
         try {
-            const documentSnapshots = await getDocs(q);
-            const newCategories = documentSnapshots.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Category));
-            
-            if (newCategories.length > 0) {
-                setCategories(newCategories);
-                setFirstVisible(documentSnapshots.docs[0]);
-                const newLastVisible = documentSnapshots.docs[documentSnapshots.docs.length - 1];
-                setLastVisible(newLastVisible);
-
-                const nextQuery = query(collection(db, 'categories'), orderBy('name'), startAfter(newLastVisible), limit(1));
-                const nextSnapshot = await getDocs(nextQuery);
-                setHasNextPage(!nextSnapshot.empty);
-            } else {
-                 if (page > 1) {
-                    setHasNextPage(false);
-                 } else {
-                    setCategories([]);
-                 }
-            }
+            const result = await apiFetch<PaginatedResponse<Category>>(
+                `/api/public/categories?page=${pageToLoad}&limit=${ITEMS_PER_PAGE}`
+            );
+            setCategories(result.items);
+            setHasNextPage(result.hasMore);
+            setPage(pageToLoad);
         } catch (error) {
             console.error("Error fetching categories: ", error);
             toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch categories.' });
@@ -83,46 +64,36 @@ export function CategoriesClientPage() {
         }
     };
 
-     useEffect(() => {
-        const q = query(collection(db, 'categories'), orderBy('name'), limit(ITEMS_PER_PAGE));
-        fetchCategories(q);
+    useEffect(() => {
+        fetchCategories(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const nextPage = () => {
-        if (!lastVisible) return;
-        const q = query(collection(db, 'categories'), orderBy('name'), startAfter(lastVisible), limit(ITEMS_PER_PAGE));
-        fetchCategories(q);
-        setPage(prev => prev + 1);
+        if (hasNextPage) fetchCategories(page + 1);
     };
 
     const prevPage = () => {
-        if (!firstVisible) return;
-        const q = query(collection(db, 'categories'), orderBy('name'), endBefore(firstVisible), limitToLast(ITEMS_PER_PAGE));
-        fetchCategories(q);
-        setPage(prev => prev - 1);
+        if (page > 1) fetchCategories(page - 1);
     };
 
     const handleDelete = async () => {
         if (!categoryToDelete) return;
 
         setIsDeleting(true);
-        const categoryRef = doc(db, 'categories', categoryToDelete.id);
-        
         try {
-            await deleteDoc(categoryRef)
+            await apiFetch(`/api/admin/categories/${categoryToDelete.slug}`, { method: 'DELETE' });
             toast({
                 title: 'Category Deleted',
                 description: `The category "${categoryToDelete.name}" has been deleted.`,
             });
-            const q = query(collection(db, 'categories'), orderBy('name'), limit(ITEMS_PER_PAGE));
-            fetchCategories(q);
-            setPage(1);
+            fetchCategories(1);
         } catch (error) {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: categoryRef.path,
-                operation: 'delete',
-            }, error as Error));
+            toast({
+                variant: 'destructive',
+                title: 'Delete failed',
+                description: error instanceof Error ? error.message : 'The category could not be deleted.',
+            });
         } finally {
             setIsDeleting(false);
             setShowDeleteDialog(false);

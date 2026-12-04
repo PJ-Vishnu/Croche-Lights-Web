@@ -1,12 +1,14 @@
 'use client';
 
-import { useCollection } from '@/firebase';
-import type { Category } from '@/lib/types';
+import { useApi } from '@/hooks/use-api';
+import type { Category, PaginatedResponse } from '@/lib/types';
 import { ProductsPageContent } from './ProductsPageContent';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export default function ProductsPage() {
-  const { data: categories, loading: categoriesLoading } = useCollection<Category>('categories');
+  const { data: categoriesResponse, loading: categoriesLoading } =
+    useApi<PaginatedResponse<Category>>('/api/public/categories?limit=200');
+  const categories = categoriesResponse?.items || [];
 
   
   if (categoriesLoading) {

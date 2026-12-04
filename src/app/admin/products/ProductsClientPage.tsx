@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
-import type { Product } from "@/lib/types";
+import type { PaginatedResponse, Product } from "@/lib/types";
 import {
     Table,
     TableHeader,
@@ -30,13 +30,9 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
-import { useFirestore, useStorage } from '@/firebase';
-import { collection, query, orderBy, limit, startAfter, endBefore, getDocs, doc, deleteDoc, limitToLast, type DocumentData, type DocumentSnapshot, type Query } from 'firebase/firestore';
-import { deleteFileByUrl } from '@/firebase/storage';
 import { useToast } from '@/hooks/use-toast';
-import { errorEmitter } from '@/firebase/error-emitter';
-import { FirestorePermissionError } from '@/firebase/errors';
 import { Skeleton } from '@/components/ui/skeleton';
+import { apiFetch } from '@/lib/api';
 
 const ITEMS_PER_PAGE = 10;
 
@@ -44,39 +40,22 @@ export function ProductsClientPage() {
     const [showDeleteDialog, setShowDeleteDialog] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [productToDelete, setProductToDelete] = useState<Product | null>(null);
-    const db = useFirestore();
-    const storage = useStorage();
     const { toast } = useToast();
     
     const [products, setProducts] = useState<Product[]>([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
-    const [lastVisible, setLastVisible] = useState<DocumentSnapshot<DocumentData> | null>(null);
-    const [firstVisible, setFirstVisible] = useState<DocumentSnapshot<DocumentData> | null>(null);
     const [hasNextPage, setHasNextPage] = useState(false);
 
-    const fetchProducts = async (q: Query<DocumentData>) => {
+    const fetchProducts = async (pageToLoad: number) => {
         setLoading(true);
         try {
-            const documentSnapshots = await getDocs(q);
-            const newProducts = documentSnapshots.docs.map((doc) => ({ id: doc.id, ...doc.data() } as Product));
-            
-            if (newProducts.length > 0) {
-                setProducts(newProducts);
-                setFirstVisible(documentSnapshots.docs[0]);
-                const newLastVisible = documentSnapshots.docs[documentSnapshots.docs.length - 1];
-                setLastVisible(newLastVisible);
-
-                const nextQuery = query(collection(db, 'products'), orderBy('name'), startAfter(newLastVisible), limit(1));
-                const nextSnapshot = await getDocs(nextQuery);
-                setHasNextPage(!nextSnapshot.empty);
-            } else {
-                 if (page > 1) {
-                    setHasNextPage(false);
-                 } else {
-                    setProducts([]);
-                 }
-            }
+            const result = await apiFetch<PaginatedResponse<Product>>(
+                `/api/public/products?page=${pageToLoad}&limit=${ITEMS_PER_PAGE}&sort=name-asc`
+            );
+            setProducts(result.items);
+            setHasNextPage(result.hasMore);
+            setPage(pageToLoad);
         } catch (error) {
             console.error("Error fetching products: ", error);
             toast({ variant: 'destructive', title: 'Error', description: 'Could not fetch products.' });
@@ -86,25 +65,18 @@ export function ProductsClientPage() {
     };
 
     useEffect(() => {
-        const q = query(collection(db, 'products'), orderBy('name'), limit(ITEMS_PER_PAGE));
-        fetchProducts(q);
+        fetchProducts(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const nextPage = () => {
-        if (!lastVisible) return;
-        const q = query(collection(db, 'products'), orderBy('name'), startAfter(lastVisible), limit(ITEMS_PER_PAGE));
-        fetchProducts(q);
-        setPage(prev => prev + 1);
+        if (hasNextPage) fetchProducts(page + 1);
     };
 
     const prevPage = () => {
-        if (!firstVisible) return;
-        const q = query(collection(db, 'products'), orderBy('name'), endBefore(firstVisible), limitToLast(ITEMS_PER_PAGE));
-        fetchProducts(q);
-        setPage(prev => prev - 1);
+        if (page > 1) fetchProducts(page - 1);
     };
-    
+
     const formatPrice = (price: number) => new Intl.NumberFormat('en-IN', {
         style: 'currency',
         currency: 'INR',
@@ -112,28 +84,21 @@ export function ProductsClientPage() {
 
     const handleDelete = async () => {
         if (!productToDelete) return;
-        
-        setIsDeleting(true);
-        const productRef = doc(db, 'products', productToDelete.id);
 
+        setIsDeleting(true);
         try {
-            await deleteDoc(productRef);
-            if (productToDelete.images && productToDelete.images.length > 0) {
-                const deletePromises = productToDelete.images.map(image => deleteFileByUrl(storage, image));
-                await Promise.all(deletePromises).catch(e => console.warn("Some images could not be deleted", e));
-            }
+            await apiFetch(`/api/admin/products/${productToDelete.slug}`, { method: 'DELETE' });
             toast({
                 title: 'Product Deleted',
                 description: `The product "${productToDelete.name}" has been deleted.`,
             });
-            const q = query(collection(db, 'products'), orderBy('name'), limit(ITEMS_PER_PAGE));
-            fetchProducts(q);
-            setPage(1);
+            fetchProducts(1);
         } catch(error) {
-            errorEmitter.emit('permission-error', new FirestorePermissionError({
-                path: productRef.path,
-                operation: 'delete',
-            }, error as Error));
+            toast({
+                variant: 'destructive',
+                title: 'Delete failed',
+                description: error instanceof Error ? error.message : 'The product could not be deleted.',
+            });
         } finally {
             setIsDeleting(false);
             setShowDeleteDialog(false);

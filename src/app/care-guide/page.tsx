@@ -1,6 +1,6 @@
 'use client';
 
-import { useDoc } from '@/firebase';
+import { useContent } from '@/hooks/use-api';
 import type { CareGuide } from '@/lib/types';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Animated } from '@/components/Animated';
@@ -19,7 +19,7 @@ const SkeletonLoader = () => (
 );
 
 export default function CareGuidePage() {
-    const { data: careGuide, loading } = useDoc<CareGuide>('content/care_guide');
+    const { data: careGuide, loading } = useContent<CareGuide>('care_guide');
     
     return (
         <div className="container mx-auto px-4 py-12 md:py-20">

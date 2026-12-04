@@ -16,10 +16,16 @@ A Next.js storefront and admin backend using MongoDB Atlas for data and Cloudina
    - `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`
    - `ADMIN_EMAIL` and `ADMIN_PASSWORD` for the initial seed
 
-3. Seed the admin user, indexes, default content, and contact settings:
+3. Seed the admin user, indexes, default content, and contact settings. If the admin already exists, its password is preserved:
 
    ```bash
    npm run seed
+   ```
+
+   To intentionally reset the admin password to the current `ADMIN_PASSWORD` value:
+
+   ```bash
+   npm run seed -- --reset-admin-password
    ```
 
 4. Start the development server:

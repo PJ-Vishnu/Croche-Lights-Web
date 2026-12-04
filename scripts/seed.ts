@@ -1,18 +1,16 @@
 import 'dotenv/config';
-import { getDb } from '../src/server/mongodb';
+import { closeMongoClient, getDb } from '../src/server/mongodb';
 import { hashPassword } from '../src/server/auth';
 
 async function seed() {
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
   const adminPassword = process.env.ADMIN_PASSWORD;
 
-  if (!adminEmail || !adminPassword) {
-    throw new Error('Set ADMIN_EMAIL and ADMIN_PASSWORD before running npm run seed');
-  }
-  if (adminPassword.length < 8) {
-    throw new Error('ADMIN_PASSWORD must be at least 8 characters');
+  if (!adminEmail) {
+    throw new Error('Set ADMIN_EMAIL before running npm run seed');
   }
 
+  const resetAdminPassword = process.argv.includes('--reset-admin-password');
   const db = await getDb();
 
   await Promise.all([
@@ -22,19 +20,34 @@ async function seed() {
     db.collection('newsletter_subscribers').createIndex({ email: 1 }, { unique: true }),
   ]);
 
-  await db.collection('admin_users').updateOne(
-    { email: adminEmail },
-    {
-      $set: {
-        email: adminEmail,
-        passwordHash: await hashPassword(adminPassword),
-        passwordChangedAt: new Date(),
-        updatedAt: new Date(),
+  const adminUsers = db.collection('admin_users');
+  const existingAdmin = await adminUsers.findOne({ email: adminEmail });
+
+  if (existingAdmin && !resetAdminPassword) {
+    console.log(`Admin user already exists; password unchanged: ${adminEmail}`);
+  } else {
+    if (!adminPassword) {
+      throw new Error('Set ADMIN_PASSWORD to create the admin user, or use --reset-admin-password with ADMIN_PASSWORD set');
+    }
+    if (adminPassword.length < 8) {
+      throw new Error('ADMIN_PASSWORD must be at least 8 characters');
+    }
+
+    await adminUsers.updateOne(
+      { email: adminEmail },
+      {
+        $set: {
+          email: adminEmail,
+          passwordHash: await hashPassword(adminPassword),
+          passwordChangedAt: new Date(),
+          updatedAt: new Date(),
+        },
+        $setOnInsert: { createdAt: new Date() },
       },
-      $setOnInsert: { createdAt: new Date() },
-    },
-    { upsert: true }
-  );
+      { upsert: true }
+    );
+    console.log(existingAdmin ? `Admin password reset: ${adminEmail}` : `Admin user created: ${adminEmail}`);
+  }
 
   const content = db.collection<any>('content');
   const defaults: Record<string, Record<string, unknown>> = {
@@ -74,7 +87,7 @@ async function seed() {
     Object.entries(defaults).map(([id, value]) =>
       content.updateOne(
         { _id: id },
-        { $set: { ...value, updatedAt: new Date() }, $setOnInsert: { createdAt: new Date() } },
+        { $setOnInsert: { ...value, createdAt: new Date(), updatedAt: new Date() } },
         { upsert: true }
       )
     )
@@ -83,16 +96,27 @@ async function seed() {
   await db.collection<any>('settings').updateOne(
     { _id: 'contact' },
     {
-      $set: { whatsappNumber: process.env.SEED_WHATSAPP_NUMBER || '', updatedAt: new Date() },
-      $setOnInsert: { createdAt: new Date() },
+      $setOnInsert: {
+        whatsappNumber: process.env.SEED_WHATSAPP_NUMBER || '',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
     },
     { upsert: true }
   );
 
-  console.log(`Seed complete. Admin user ready: ${adminEmail}`);
+  console.log('Seed complete.');
 }
 
-seed().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+async function run() {
+  try {
+    await seed();
+  } catch (error) {
+    console.error(error);
+    process.exitCode = 1;
+  } finally {
+    await closeMongoClient();
+  }
+}
+
+void run();

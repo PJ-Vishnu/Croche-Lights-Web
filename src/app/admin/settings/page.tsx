@@ -2,6 +2,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
@@ -124,15 +125,15 @@ export default function AdminSettingsPage() {
                             <div className="space-y-4">
                                 <div className="space-y-2">
                                     <Label htmlFor="current-password">Current Password</Label>
-                                    <Input id="current-password" name="current-password" type="password" required disabled={isCredentialsSubmitting}/>
+                                    <PasswordInput id="current-password" name="current-password" autoComplete="current-password" required disabled={isCredentialsSubmitting}/>
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="new-password">New Password</Label>
-                                    <Input id="new-password" name="new-password" type="password" required disabled={isCredentialsSubmitting}/>
+                                    <PasswordInput id="new-password" name="new-password" autoComplete="new-password" required disabled={isCredentialsSubmitting}/>
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="confirm-password">Confirm New Password</Label>
-                                    <Input id="confirm-password" name="confirm-password" type="password" required disabled={isCredentialsSubmitting}/>
+                                    <PasswordInput id="confirm-password" name="confirm-password" autoComplete="new-password" required disabled={isCredentialsSubmitting}/>
                                 </div>
                                 <Button type="submit" disabled={isCredentialsSubmitting}>
                                     {isCredentialsSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
